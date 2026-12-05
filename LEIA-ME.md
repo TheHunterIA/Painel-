@@ -64,8 +64,10 @@ As regras abaixo seguem o Data Dictionary da CrazyGames. Onde não dá para medi
 - **Jogador:** código aleatório guardado no save do jogo (Data Module da CrazyGames). Com login
   na CrazyGames é o mesmo em vários aparelhos; sem login, outro navegador ou aba anônima conta
   como outro jogador. É o mesmo critério da CrazyGames.
-- **Total plays / Total players:** plays que começaram a carregar / jogadores distintos no
-  período. As contagens usam conjuntos exatos, não estimativas.
+- **Total plays / Total players:** plays cujo carregamento terminou (pela definição da
+  CrazyGames a play só começa aí) / jogadores distintos no período. As contagens usam conjuntos
+  exatos, não estimativas. O painel mostra à parte as **aberturas**: páginas do jogo abertas,
+  incluindo quem saiu ou recarregou durante o carregamento.
 - **Avg playtime:** soma do tempo de todas as plays ÷ número de plays (só plays cujo carregamento
   terminou; uma play sem tempo registrado conta 0 s). O painel mostra também a mediana.
 - **Gameplay conversion:** jogadores com uma play de 1+ minuto ÷ jogadores que abriram o jogo.
@@ -79,8 +81,8 @@ As regras abaixo seguem o Data Dictionary da CrazyGames. Onde não dá para medi
 - **Avg loading time:** da abertura da página do jogo até o evento `load` dela (o mesmo ponto final
   que a CrazyGames usa para jogos HTML5). *Diferença:* a CrazyGames começa a contar ao abrir a
   página dela, um pouco antes.
-- **Load / Gameplay crash rate:** plays em que o jogador recarregou a página durante o
-  carregamento / durante o jogo ÷ total de plays. A CrazyGames conta recarga como crash.
+- **Load / Gameplay crash rate:** recargas durante o carregamento ÷ aberturas / recargas
+  durante o jogo ÷ plays. A CrazyGames conta recarga como crash.
 - **Funil de gameplay:** jogadores distintos que abriram o jogo, terminaram de carregar e jogaram
   1, 5, 10, 30 e 60+ minutos numa play. O 1º passo da CrazyGames ("Game visited") acontece antes
   do jogo carregar e não chega aqui.

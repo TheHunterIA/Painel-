@@ -127,13 +127,13 @@
       <dl class="defs">
         <dt>Play</dt><dd>Cada abertura da página do jogo. Começa quando o carregamento termina e acaba ao sair da página ou depois de 30 min sem atividade. Recarregar a página encerra a play e começa outra.</dd>
         <dt>Jogador</dt><dd>Código aleatório guardado no save do jogo (Data Module da CrazyGames). Com login na CrazyGames é o mesmo em vários aparelhos; sem login, outro navegador ou aba anônima conta como outro jogador — igual à CrazyGames.</dd>
-        <dt>Total plays / players</dt><dd>Plays que começaram a carregar / jogadores distintos no período.</dd>
+        <dt>Total plays / players</dt><dd>Plays cujo carregamento terminou (a play só começa aí, como na CrazyGames) / jogadores distintos no período. Aberturas = páginas do jogo abertas, incluindo quem saiu ou recarregou durante o carregamento.</dd>
         <dt>Avg playtime</dt><dd>Soma do tempo de todas as plays ÷ número de plays. Só conta com a aba visível; parado na frente do jogo continua contando (como na CrazyGames).</dd>
         <dt>Gameplay conversion</dt><dd>Jogadores com uma play de 1+ min ÷ jogadores que abriram o jogo. A CrazyGames divide pelas visitas à página, que incluem quem saiu antes do jogo começar a carregar; por isso o número dela tende a ser um pouco menor.</dd>
         <dt>Retention D1 / D7</dt><dd>Dos jogadores novos de um dia, quantos jogaram de novo exatamente 1 (ou 7) dias depois. Quem já jogava antes da telemetria existir não entra como novo.</dd>
         <dt>Returning users %</dt><dd>Jogadores do período que já tinham jogado num dia anterior ÷ jogadores do período.</dd>
         <dt>Avg loading time</dt><dd>Da abertura da página do jogo até o evento <code>load</code> dela (o mesmo ponto final que a CrazyGames usa para jogos HTML5). A CrazyGames começa a contar na página dela, um pouco antes.</dd>
-        <dt>Load / Gameplay crash rate</dt><dd>Plays em que o jogador recarregou a página durante o carregamento / durante o jogo ÷ total de plays (a CrazyGames conta recarga como crash).</dd>
+        <dt>Load / Gameplay crash rate</dt><dd>Plays em que o jogador recarregou a página durante o carregamento ÷ aberturas / durante o jogo ÷ plays (a CrazyGames conta recarga como crash).</dd>
         <dt>Não medido aqui</dt><dd>Impressões, cliques, CTR e avaliação (likes) acontecem no site da CrazyGames, fora do jogo.</dd>
       </dl>
     </details>
@@ -215,7 +215,7 @@ function desenhar(r) {
   const t = r.total;
   const cartao = (rot, val, txt, ref) => `<div class="cartao"><span>${rot}</span><b>${val}</b><small>${txt}</small>${ref ? `<div class="ref">${ref}</div>` : ''}</div>`;
   $('cartoes').innerHTML = [
-    cartao('Total plays', n0(t.plays), `${n0(t.playsCarregadas)} chegaram a carregar`),
+    cartao('Total plays', n0(t.plays), `${n0(t.aberturas)} aberturas (${p2(t.aberturas ? t.plays / t.aberturas : null)} carregaram)`),
     cartao('Total players', n0(t.jogadores), `${n0(t.novos)} novos`),
     cartao('Avg playtime', dur(t.tempoMedio), `por play · mediana ${dur(t.tempoMediana)}`, `1º Basic Launch: ${BL1.tempo} · bons jogos: 10+ min`),
     cartao('Gameplay conversion', p2(t.conversao), 'jogadores com 1+ min ÷ jogadores', `1º Basic Launch: ${BL1.conv} · topo: 80%+`),

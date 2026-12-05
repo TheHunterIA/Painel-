@@ -31,6 +31,12 @@ async function popular(b) {
   await g(ev(A, 'cg', 'pplaya04', 'carregou', { ms: 1000 }), D1);
   await g(ev(A, 'cg', 'pplaya04', 'tempo', { s: 65 }), D1);
 
+  // A abriu de novo, recarregou durante o carregamento (crash de carga) e fechou antes de carregar:
+  // 2 aberturas, nenhuma play
+  await g(ev(A, 'cg', 'pplaya06', 'abriu'), D1);
+  await g(ev(A, 'cg', 'pplaya07', 'crash', { pp: 'pplaya06', f: 'carga' }), D1);
+  await g(ev(A, 'cg', 'pplaya07', 'abriu'), D1);
+
   // B: o 'carregou' chega antes do 'abriu' (sendBeacon não garante ordem)
   await g(ev(B, 'cg', 'pplayb02', 'carregou', { ms: 5000 }), D1);
   await g(ev(B, 'cg', 'pplayb02', 'abriu'), D1);
@@ -67,23 +73,27 @@ async function verificar(b) {
   // ---------------------------------------------------------------- só CrazyGames, dia 1
   const r = await calcularResumo(b, { de: '2026-12-01', ate: '2026-12-01', origem: 'cg' }, T(D3));
   const d = r.dias[0];
-  assert.equal(d.plays, 3, 'plays (A1, A4, B2)');
+  assert.equal(d.plays, 3, 'plays carregadas (A1, A4, B2)');
+  assert.equal(d.aberturas, 5, 'aberturas (A1, A4, A6, A7, B2)');
   assert.equal(d.jogadores, 2);
   assert.equal(d.novos, 2);
-  assert.equal(d.playsCarregadas, 3);
   // tempos 90 + 65 + 720 = 875 em 3 plays
   assert.equal(d.tempoMedio, 875 / 3);
   assert.equal(d.tempoMediana, 90);
   assert.equal(d.conversao, 1, 'A e B jogaram 1+ min');
   assert.equal(d.cargaMedia, (3000 + 1000 + 5000) / 3);
   assert.equal(d.crashJogo, 1);
-  assert.equal(d.crashCarga, 0);
+  assert.equal(d.crashCarga, 1);
   assert.deepEqual(d.d1, { coorte: 2, voltaram: 1, taxa: 0.5 });
   assert.equal(d.d7, null, 'D7 ainda não completo');
   assert.deepEqual(d.marcosJogadores, [2, 1, 1, 0, 0]);
   assert.deepEqual(d.marcosPlays, [3, 1, 1, 0, 0]);
   const t = r.total;
-  assert.equal(t.crashJogo.taxa, 1 / 3);
+  assert.equal(t.plays, 3);
+  assert.equal(t.aberturas, 5);
+  assert.equal(t.crashJogo.taxa, 1 / 3, '1 recarga em 3 plays');
+  assert.equal(t.crashCarga.taxa, 1 / 5, '1 recarga em 5 aberturas');
+  assert.equal(t.crashCarga.jogadores, 1);
   assert.equal(t.crashJogo.jogadores, 1);
   assert.equal(t.voltaramPct, 0);
 
@@ -103,6 +113,7 @@ async function verificar(b) {
   assert.equal(r2.total.jogadores, 3, 'A, B e C (distintos no período)');
   assert.equal(r2.total.novos, 2, 'C já jogava antes');
   assert.equal(r2.total.plays, 5);
+  assert.equal(r2.total.aberturas, 7);
   assert.equal(r2.total.voltaramPct, 1 / 3);
   // tempos: 90, 65, 720, 0, 120 em 5 plays
   assert.equal(r2.total.tempoMedio, (90 + 65 + 720 + 0 + 120) / 5);
