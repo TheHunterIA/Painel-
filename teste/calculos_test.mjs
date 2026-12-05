@@ -1,0 +1,145 @@
+// Testa os cálculos do painel com dados conhecidos: na cópia em memória e, se houver
+// redis-server instalado, num Redis de verdade usando o cliente @upstash/redis real.
+//   cd painel && npm test
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { spawn, spawnSync } from 'node:child_process';
+import { Redis } from '@upstash/redis';
+import { memoria } from '../lib/banco.js';
+import { gravarEvento } from '../lib/eventos.js';
+import { calcularResumo } from '../lib/resumo.js';
+import { subirShim } from './redis-shim.mjs';
+
+const T = (iso) => Date.parse(iso);
+const D1 = '2026-12-01T12:00:00Z', D2 = '2026-12-02T12:00:00Z', D3 = '2026-12-03T12:00:00Z';
+// jogadores: A e B novos na CrazyGames (pc); C já jogava (antigo), fora da CrazyGames
+const ev = (u, o, p, e, x = {}, a = false) => ({ v: 1, u, o, d: 'pc', a, p, e, ...x });
+const A = 'aaaaaaaa1', B = 'bbbbbbbb1', C = 'cccccccc1';
+
+async function popular(b) {
+  const g = (d, t) => gravarEvento(b, d, T(t));
+  // dia 1 ------------------------------------------------------------
+  await g(ev(A, 'cg', 'pplaya01', 'abriu'), D1);
+  await g(ev(A, 'cg', 'pplaya01', 'carregou', { ms: 3000 }), D1);
+  await g(ev(A, 'cg', 'pplaya01', 'tempo', { s: 60 }), D1);
+  await g(ev(A, 'cg', 'pplaya01', 'tempo', { s: 90 }), D1);
+  await g(ev(A, 'cg', 'pplaya01', 'missao', { k: 'ini', m: 'prologo', t: 'STRAGGLER', df: 'STANDARD' }), D1);
+  await g(ev(A, 'cg', 'pplaya01', 'missao', { k: 'fim', m: 'prologo', t: 'STRAGGLER', df: 'STANDARD', r: 'ok', s: 80, mo: 0 }), D1);
+  // A recarregou a página no meio do jogo: crash de jogo da play 1, e começa a play 4
+  await g(ev(A, 'cg', 'pplaya04', 'crash', { pp: 'pplaya01', f: 'jogo' }), D1);
+  await g(ev(A, 'cg', 'pplaya04', 'abriu'), D1);
+  await g(ev(A, 'cg', 'pplaya04', 'carregou', { ms: 1000 }), D1);
+  await g(ev(A, 'cg', 'pplaya04', 'tempo', { s: 65 }), D1);
+
+  // B: o 'carregou' chega antes do 'abriu' (sendBeacon não garante ordem)
+  await g(ev(B, 'cg', 'pplayb02', 'carregou', { ms: 5000 }), D1);
+  await g(ev(B, 'cg', 'pplayb02', 'abriu'), D1);
+  await g(ev(B, 'cg', 'pplayb02', 'tempo', { s: 30 }), D1);
+  await g(ev(B, 'cg', 'pplayb02', 'tempo', { s: 700 }), D1);
+  await g(ev(B, 'cg', 'pplayb02', 'tempo', { s: 600 }), D1); // atrasado: não pode baixar o tempo
+  await g(ev(B, 'cg', 'pplayb02', 'missao', { k: 'ini', m: 'prologo', t: 'STRAGGLER', df: 'STANDARD' }), D1);
+  await g(ev(B, 'cg', 'pplayb02', 'missao', { k: 'fim', m: 'prologo', t: 'STRAGGLER', df: 'STANDARD', r: 'morte', s: 40, mo: 1 }), D1);
+  await g(ev(B, 'cg', 'pplayb02', 'missao', { k: 'ini', m: 'missao', t: 'RESCUE', df: 'STANDARD' }), D1);
+  await g(ev(B, 'cg', 'pplayb02', 'missao', { k: 'fim', m: 'missao', t: 'RESCUE', df: 'STANDARD', r: 'abandono', s: 100, mo: 0 }), D1);
+
+  // C: antigo, fora da CrazyGames, fechou logo
+  await g(ev(C, 'fora', 'pplayc03', 'abriu', {}, true), D1);
+  await g(ev(C, 'fora', 'pplayc03', 'carregou', { ms: 2000 }, true), D1);
+  await g(ev(C, 'fora', 'pplayc03', 'tempo', { s: 0 }, true), D1);
+
+  // dia 2 ------------------------------------------------------------
+  // a play 2 de B atravessou a meia-noite: o tempo final ainda conta no dia 1
+  await g(ev(B, 'cg', 'pplayb02', 'tempo', { s: 720 }), D2);
+  // A voltou no dia seguinte
+  await g(ev(A, 'cg', 'pplaya05', 'abriu'), D2);
+  await g(ev(A, 'cg', 'pplaya05', 'carregou', { ms: 2000 }), D2);
+  await g(ev(A, 'cg', 'pplaya05', 'tempo', { s: 120 }), D2);
+
+  // lixo: deve ser recusado
+  assert.equal(await g({ v: 1, u: 'x', o: 'cg', d: 'pc', p: 'pplaya09', e: 'abriu' }, D2), false);
+  assert.equal(await g(ev(A, 'cg', 'pplaya05', 'tempo', { s: -5 }), D2), false);
+  assert.equal(await g(ev(A, 'zz', 'pplaya05', 'abriu'), D2), false);
+}
+
+async function verificar(b) {
+  await popular(b);
+
+  // ---------------------------------------------------------------- só CrazyGames, dia 1
+  const r = await calcularResumo(b, { de: '2026-12-01', ate: '2026-12-01', origem: 'cg' }, T(D3));
+  const d = r.dias[0];
+  assert.equal(d.plays, 3, 'plays (A1, A4, B2)');
+  assert.equal(d.jogadores, 2);
+  assert.equal(d.novos, 2);
+  assert.equal(d.playsCarregadas, 3);
+  // tempos 90 + 65 + 720 = 875 em 3 plays
+  assert.equal(d.tempoMedio, 875 / 3);
+  assert.equal(d.tempoMediana, 90);
+  assert.equal(d.conversao, 1, 'A e B jogaram 1+ min');
+  assert.equal(d.cargaMedia, (3000 + 1000 + 5000) / 3);
+  assert.equal(d.crashJogo, 1);
+  assert.equal(d.crashCarga, 0);
+  assert.deepEqual(d.d1, { coorte: 2, voltaram: 1, taxa: 0.5 });
+  assert.equal(d.d7, null, 'D7 ainda não completo');
+  assert.deepEqual(d.marcosJogadores, [2, 1, 1, 0, 0]);
+  assert.deepEqual(d.marcosPlays, [3, 1, 1, 0, 0]);
+  const t = r.total;
+  assert.equal(t.crashJogo.taxa, 1 / 3);
+  assert.equal(t.crashJogo.jogadores, 1);
+  assert.equal(t.voltaramPct, 0);
+
+  const pro = r.missoes.find((m) => m.modo === 'prologo');
+  assert.equal(pro.comecou, 2);
+  assert.equal(pro.ok, 1);
+  assert.equal(pro.morte, 1);
+  assert.equal(pro.vitoria, 0.5);
+  assert.equal(pro.tempoMedio, 60);
+  assert.equal(pro.mortes, 1);
+  assert.deepEqual(pro.jogadores, { comecaram: 2, venceram: 1 });
+  const res = r.missoes.find((m) => m.tipo === 'RESCUE');
+  assert.equal(res.abandono, 1);
+
+  // ---------------------------------------------------------------- todos, dias 1 e 2
+  const r2 = await calcularResumo(b, { de: '2026-12-01', ate: '2026-12-02', origem: 'todos' }, T(D3));
+  assert.equal(r2.total.jogadores, 3, 'A, B e C (distintos no período)');
+  assert.equal(r2.total.novos, 2, 'C já jogava antes');
+  assert.equal(r2.total.plays, 5);
+  assert.equal(r2.total.voltaramPct, 1 / 3);
+  // tempos: 90, 65, 720, 0, 120 em 5 plays
+  assert.equal(r2.total.tempoMedio, (90 + 65 + 720 + 0 + 120) / 5);
+  assert.equal(r2.total.conversao, 2 / 3);
+  assert.equal(r2.dias[1].jogadores, 1);
+  assert.equal(r2.dias[1].novos, 0);
+  assert.equal(r2.dias[1].voltaram, 1);
+  assert.deepEqual(r2.total.d1, { coorte: 2, voltaram: 1, taxa: 0.5 }, 'o dia 2 ainda não tem D1 completo');
+
+  // ---------------------------------------------------------------- fora da CrazyGames
+  const r3 = await calcularResumo(b, { de: '2026-12-01', ate: '2026-12-02', origem: 'fora' }, T(D3));
+  assert.equal(r3.total.jogadores, 1);
+  assert.equal(r3.total.tempoMedio, 0);
+  assert.equal(r3.total.novos, 0);
+
+  // sem dados
+  const r4 = await calcularResumo(b, { origem: 'qa' }, T(D3));
+  assert.equal(r4.vazio, true);
+}
+
+test('cálculos com o banco em memória', async () => {
+  await verificar(memoria());
+});
+
+const temRedis = spawnSync('redis-server', ['--version']).status === 0;
+test('cálculos num Redis de verdade (cliente @upstash/redis)', { skip: !temRedis && 'redis-server não instalado' }, async () => {
+  const porta = 16379 + Math.floor(Math.random() * 1000);
+  const srv = spawn('redis-server', ['--port', String(porta), '--save', '', '--appendonly', 'no'], { stdio: 'ignore' });
+  try {
+    await new Promise((ok) => setTimeout(ok, 400));
+    const shim = await subirShim(porta);
+    try {
+      await verificar(new Redis({ url: shim.url, token: 'teste', enableTelemetry: false }));
+    } finally {
+      shim.fechar();
+    }
+  } finally {
+    srv.kill();
+  }
+});

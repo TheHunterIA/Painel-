@@ -3,366 +3,294 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Painel do Save the Holidays</title>
+<title>Painel Red Leader</title>
 <style>
-  :root { --fundo: #f6f7fb; --cartao: #fff; --texto: #1b2233; --suave: #667089; --linha: #e3e6ef; --barra: #3b6fe0; --barra2: #c9d7f7; --bom: #1f9d55; --bomfundo: #e3f5ea; --ruim: #d6453d; --ruimfundo: #fde8e6; --alerta: #b7791f; --alertafundo: #fdf3dc; }
+  :root { --fundo: #f6f7fb; --cartao: #fff; --texto: #1b2233; --suave: #667089; --linha: #e3e6ef; --barra: #3b6fe0; --barra2: #c9d7f7; --bom: #1f9d55; --bomfundo: #e3f5ea; --ruim: #d6453d; --ruimfundo: #fde8e6; --alerta: #9a6400; --alertafundo: #fdf3dc; }
   @media (prefers-color-scheme: dark) { :root { --fundo: #0f1420; --cartao: #182033; --texto: #e8ecf6; --suave: #98a2bb; --linha: #2a3550; --barra: #6f9bff; --barra2: #2b4068; --bom: #4cc27a; --bomfundo: #17382a; --ruim: #ff7a70; --ruimfundo: #402021; --alerta: #e8b95a; --alertafundo: #3c3217; } }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--fundo); color: var(--texto); font: 15px/1.5 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
-  main { max-width: 1100px; margin: 0 auto; padding: 20px 16px 48px; }
+  main { max-width: 1120px; margin: 0 auto; padding: 20px 16px 48px; }
   h1 { font-size: 22px; margin: 0 0 4px; } h2 { font-size: 17px; margin: 0 0 4px; }
   .sub { color: var(--suave); margin: 0 0 6px; font-size: 14px; }
   .cartao { background: var(--cartao); border: 1px solid var(--linha); border-radius: 12px; padding: 16px; margin-bottom: 16px; }
   .dica { color: var(--suave); font-size: 13px; margin: 6px 0 12px; }
-  .aviso { color: var(--ruim); }
-  /* filtros */
+  .nota { background: var(--alertafundo); color: var(--alerta); border-radius: 8px; padding: 8px 12px; font-size: 13.5px; margin-bottom: 12px; }
+  .erro { background: var(--ruimfundo); color: var(--ruim); border-radius: 8px; padding: 8px 12px; font-size: 14px; margin-bottom: 12px; }
   .filtros { position: sticky; top: 0; z-index: 5; background: var(--fundo); padding: 10px 0 12px; margin-bottom: 8px; border-bottom: 1px solid var(--linha); }
-  .linha { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-  .linha + .linha { margin-top: 8px; }
+  .linha { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; } .linha + .linha { margin-top: 8px; }
   .chip { background: var(--cartao); color: var(--texto); border: 1px solid var(--linha); border-radius: 999px; padding: 6px 14px; cursor: pointer; font: inherit; font-size: 14px; }
   .chip.on { background: var(--barra); color: #fff; border-color: var(--barra); }
   label { font-size: 13px; color: var(--suave); display: inline-flex; align-items: center; gap: 6px; }
   input, select, button { font: inherit; padding: 7px 10px; border-radius: 8px; border: 1px solid var(--linha); background: var(--cartao); color: var(--texto); }
   button.prim { background: var(--barra); color: #fff; border: 0; cursor: pointer; }
   .sair { margin-left: auto; background: none; color: var(--suave); cursor: pointer; }
-  .mostrando { font-size: 14px; margin: 10px 0 0; } .mostrando b { font-weight: 650; }
-  /* resumo em palavras */
-  .resumoTxt ul { margin: 8px 0 0; padding-left: 20px; } .resumoTxt li { margin-bottom: 6px; }
-  .tag { display: inline-block; font-size: 12px; font-weight: 650; border-radius: 6px; padding: 1px 7px; margin-right: 4px; }
-  .tag.r { background: var(--ruimfundo); color: var(--ruim); } .tag.a { background: var(--alertafundo); color: var(--alerta); } .tag.v { background: var(--bomfundo); color: var(--bom); }
-  .nota { background: var(--alertafundo); color: var(--alerta); border-radius: 8px; padding: 8px 12px; font-size: 13.5px; margin-bottom: 12px; }
-  /* números */
-  .numeros { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 16px; }
-  .numeros .cartao { margin: 0; padding: 14px; } .numeros span { color: var(--suave); font-size: 13px; font-weight: 600; }
-  .numeros b { display: block; font-size: 28px; line-height: 1.2; margin: 2px 0; } .numeros small { color: var(--suave); font-size: 12px; display: block; line-height: 1.35; }
-  /* tabelas */
+  .mostrando { font-size: 14px; margin: 10px 0 0; }
+  .numeros { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 16px; }
+  .numeros .cartao { margin: 0; padding: 14px; } .numeros span { color: var(--suave); font-size: 12.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .02em; }
+  .numeros b { display: block; font-size: 27px; line-height: 1.2; margin: 2px 0; font-variant-numeric: tabular-nums; } .numeros small { color: var(--suave); font-size: 12px; display: block; line-height: 1.35; }
+  .numeros .ref { margin-top: 6px; font-size: 11.5px; color: var(--suave); }
   table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
   th, td { text-align: right; padding: 7px 8px; border-bottom: 1px solid var(--linha); white-space: nowrap; }
   th:first-child, td:first-child { text-align: left; } th { color: var(--suave); font-weight: 600; font-size: 12.5px; vertical-align: bottom; white-space: normal; }
+  tr.total td { border-top: 2px solid var(--linha); font-weight: 650; }
   .rolar { overflow-x: auto; }
-  .barcel { width: 34%; min-width: 130px; text-align: left; } .barcel div { display: flex; align-items: center; gap: 8px; }
+  .barcel { width: 40%; min-width: 140px; text-align: left; } .barcel div { display: flex; align-items: center; gap: 8px; }
   .bar { display: inline-block; height: 12px; border-radius: 6px; background: var(--barra); min-width: 2px; }
   .pill { display: inline-block; min-width: 52px; text-align: center; border-radius: 999px; padding: 1px 9px; font-weight: 650; font-size: 13.5px; background: var(--linha); }
   .pill.r { background: var(--ruimfundo); color: var(--ruim); } .pill.v { background: var(--bomfundo); color: var(--bom); }
-  .sem-det .det { display: none; } small.s { color: var(--suave); }
-  .ferr { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 10px; font-size: 13.5px; }
-  /* gráfico por dia */
   .dias { display: flex; align-items: flex-end; gap: 4px; height: 150px; overflow-x: auto; padding-bottom: 2px; }
-  .dia { flex: 1; min-width: 26px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%; font-size: 11px; color: var(--suave); background: none; border: 0; padding: 0; cursor: pointer; border-radius: 6px; }
-  .dia:hover { background: var(--linha); } .dia i { display: block; width: 100%; background: var(--barra2); border-radius: 4px 4px 0 0; min-height: 2px; }
-  .dia.on i { background: var(--barra); } .dia b { color: var(--texto); font-size: 12px; font-weight: 600; }
+  .dia { flex: 1; min-width: 26px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%; font-size: 11px; color: var(--suave); }
+  .dia i { display: block; width: 100%; background: var(--barra2); border-radius: 4px 4px 0 0; min-height: 2px; } .dia b { color: var(--texto); font-size: 12px; font-weight: 600; }
   details { margin-bottom: 16px; } details > summary { cursor: pointer; font-weight: 650; padding: 4px 0; }
   .erros li { margin-bottom: 6px; font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; word-break: break-word; } .erros small { color: var(--suave); margin-right: 6px; }
-  /* relatório diário */
-  button.sec { background: none; color: var(--barra); border: 1px solid var(--barra); cursor: pointer; }
-  body.rel #conteudo > :not(.filtros):not(#relatorio) { display: none; }
-  .relTopo { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; justify-content: space-between; margin-bottom: 6px; }
-  .relTopo h2 { margin: 0; } .relBotoes { display: flex; gap: 8px; flex-wrap: wrap; }
-  .relDia h3 { font-size: 16px; margin: 0 0 10px; }
-  .relNums { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px 12px; margin-bottom: 10px; }
-  .relNums span { display: block; color: var(--suave); font-size: 12px; } .relNums b { font-size: 19px; }
-  .relDia ul { margin: 0 0 10px; padding-left: 20px; } .relDia li { margin-bottom: 4px; font-size: 14px; }
-  .relDia table { font-size: 13.5px; } .relDia table th, .relDia table td { padding: 5px 8px; }
-  #relTabela td:first-child { font-weight: 600; } #relTabela tr.total td { border-top: 2px solid var(--linha); font-weight: 650; }
-  @media print {
-    :root { --fundo: #fff; --cartao: #fff; --texto: #111; --suave: #555; --linha: #ccc; --barra: #3b6fe0; --bomfundo: #e3f5ea; --bom: #1f7a43; --ruimfundo: #fde8e6; --ruim: #b3261e; --alertafundo: #fdf3dc; --alerta: #8a5a00; }
-    body.rel .filtros, body.rel .relBotoes, body.rel main > :not(#conteudo) { display: none !important; }
-    main { max-width: none; padding: 0; } .cartao { break-inside: avoid; border-color: #ccc; } .rolar { overflow: visible; }
-    * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  }
-  @media (max-width: 600px) { .sair { margin-left: 0; } .numeros b { font-size: 24px; } }
+  dl.defs { display: grid; grid-template-columns: minmax(150px, 220px) 1fr; gap: 6px 14px; margin: 8px 0 0; font-size: 13.5px; }
+  dl.defs dt { font-weight: 650; } dl.defs dd { margin: 0; color: var(--suave); }
+  #entrar { max-width: 380px; margin: 60px auto; }
+  @media (max-width: 600px) { .sair { margin-left: 0; } .numeros b { font-size: 23px; } dl.defs { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
 <main>
-  <h1>Save the Holidays — painel</h1>
-  <p class="sub">Números anônimos enviados pelo jogo. Cada "jogador" é uma abertura do jogo (sem identificar ninguém).</p>
+  <h1>Red Leader: Battle of Britain — painel</h1>
+  <p class="sub">Métricas calculadas como no Developer Portal da CrazyGames, a partir de eventos anônimos enviados pelo jogo.</p>
 
-  <div id="entrar" class="cartao">
-    <form id="fSenha" class="linha"><input id="senha" type="password" placeholder="Senha do painel" autocomplete="current-password" required><button class="prim">Entrar</button></form>
-    <p id="msg" class="aviso"></p>
-  </div>
+  <form id="entrar" class="cartao" hidden>
+    <h2>Entrar</h2>
+    <p class="dica">Senha da variável <code>PAINEL_SENHA</code> no Vercel.</p>
+    <div class="linha"><input id="senha" type="password" placeholder="Senha" autocomplete="current-password" required style="flex:1"><button class="prim">Entrar</button></div>
+    <p id="entrarErro" class="erro" hidden></p>
+  </form>
 
   <div id="conteudo" hidden>
     <div class="filtros">
-      <div class="linha" id="chips"></div>
-      <div class="linha">
+      <div class="linha" id="atalhos">
+        <button class="chip" data-a="hoje">Hoje</button>
+        <button class="chip" data-a="ontem">Ontem</button>
+        <button class="chip" data-a="7">7 dias</button>
+        <button class="chip" data-a="14">14 dias</button>
+        <button class="chip" data-a="30">30 dias</button>
         <label>De <input type="date" id="de"></label>
         <label>até <input type="date" id="ate"></label>
-        <button class="prim" id="aplicar" type="button">Ver esses dias</button>
-        <button class="sec" id="relBtn" type="button" title="Um resumo de cada dia do período escolhido, para imprimir ou baixar">Relatório diário</button>
-        <label>Origem <select id="origem"><option value="todos">Todas</option><option value="cg">CrazyGames</option><option value="fora">Fora da CrazyGames</option></select></label>
-        <label>Aparelho <select id="disp"><option value="todos">Todos</option><option value="cel">Celular</option><option value="pc">Computador</option></select></label>
-        <label>Volta <select id="volta"></select></label>
-        <button class="sair" id="sair" type="button">Sair</button>
+        <button class="sair" id="sair">Sair</button>
+      </div>
+      <div class="linha">
+        <label>Origem <select id="origem">
+          <option value="cg">CrazyGames</option>
+          <option value="fora">Fora da CrazyGames</option>
+          <option value="todos">Todas (sem QA)</option>
+          <option value="qa">QA Tool da CrazyGames</option>
+        </select></label>
+        <label>Aparelho <select id="disp">
+          <option value="todos">Todos</option>
+          <option value="pc">Desktop</option>
+          <option value="cel">Celular</option>
+          <option value="tab">Tablet</option>
+        </select></label>
+        <button class="chip" id="atualizar">Atualizar</button>
       </div>
       <p class="mostrando" id="mostrando"></p>
     </div>
-    <div id="relatorio" hidden>
-      <div class="cartao">
-        <div class="relTopo"><h2 id="relTitulo">Relatório diário</h2>
-          <div class="relBotoes"><button class="prim" id="relImprimir" type="button" disabled>Imprimir / salvar PDF</button><button class="sec" id="relCsv" type="button" disabled>Baixar planilha (CSV)</button><button class="sec" id="relFechar" type="button">Voltar ao painel</button></div></div>
-        <p class="dica" id="relInfo"></p>
-        <div class="rolar"><table id="relTabela"></table></div>
-      </div>
-      <div id="relDias"></div>
-    </div>
-    <p id="semBanco" class="aviso" hidden>O banco ainda não está conectado: os dados abaixo somem a cada nova implantação. Instale o Upstash Redis no Vercel (veja o LEIA-ME).</p>
-    <div id="notaDetalhe" class="nota" hidden></div>
 
-    <div class="cartao resumoTxt"><h2>Resumo em palavras</h2><ul id="frases"></ul></div>
+    <div id="avisos"></div>
+    <div class="numeros" id="cartoes"></div>
 
-    <div class="numeros">
-      <div class="cartao"><span>Jogadores</span><b id="nTotal">–</b><small id="hTotal"></small></div>
-      <div class="cartao"><span>Terminaram a campanha</span><b id="v24">–</b><small id="h24"></small></div>
-      <div class="cartao"><span>Tempo médio de jogo</span><b id="cMin">–</b><small>por jogador, só com o jogo na tela</small></div>
-      <div class="cartao"><span>Voltam no dia seguinte</span><b id="cD1">–</b><small>dos jogadores novos de um dia, quantos voltam no outro (D1)</small></div>
-      <div class="cartao"><span>Voltam depois de 7 dias</span><b id="cD7">–</b><small>dos jogadores novos, quantos voltam uma semana depois (D7)</small></div>
-      <div class="cartao"><span>Jogam no celular</span><b id="cCel">–</b><small>o resto joga no computador</small></div>
-      <div class="cartao"><span>Tempo para carregar</span><b id="cCarga" style="font-size:19px;margin:6px 0">–</b><small>até o menu aparecer</small></div>
+    <div class="cartao">
+      <h2>Funil de gameplay</h2>
+      <p class="dica">Jogadores distintos no período que chegaram a cada passo (como o "Gameplay funnel" da CrazyGames). O 1º passo da CrazyGames, "Game visited", acontece antes do jogo carregar e não chega aqui.</p>
+      <div class="rolar"><table id="funil"></table></div>
     </div>
 
     <div class="cartao">
-      <h2>Onde as pessoas desistem</h2>
-      <p class="dica">Cada linha é uma noite. <b>Seguiram</b> = de quem venceu a noite, quantos começaram a próxima: <span class="pill r">vermelho</span> abaixo de 60% (aqui as pessoas estão parando), <span class="pill v">verde</span> a partir de 80%. <b>Taxa de vitória</b> baixa (vermelho abaixo de 40%) indica noite difícil demais.</p>
-      <div class="rolar"><table id="tNoites"></table></div>
-      <div class="ferr">
-        <label><input type="checkbox" id="detalhes"> Mostrar mais detalhes (tempo, vida, desafios)</label>
-        <label><input type="checkbox" id="todas"> Mostrar as 24 noites</label>
-      </div>
+      <h2>Missões</h2>
+      <p class="dica">Cada tentativa: começou → terminou com vitória, falha (objetivo perdido), morte (morreu e saiu ou recomeçou) ou abandono (saiu da missão vivo, ou fechou o jogo). Jogadores distintos no período.</p>
+      <div class="rolar"><table id="missoes"></table></div>
     </div>
 
     <div class="cartao">
-      <h2>Jogadores por dia</h2>
-      <p class="dica">Clique num dia para ver só aquele dia. Os dias seguem o horário UTC (cada dia termina às 21h em Brasília).</p>
-      <div class="dias" id="dias"></div>
-      <details style="margin:12px 0 0"><summary>Tabela por dia</summary><div class="rolar"><table id="tDias"></table></div>
-      <p class="dica"><b>Novos</b>: primeira vez no jogo. <b>D1</b>: dos novos do dia anterior, quantos voltaram neste dia. <b>D7</b>: dos novos de 7 dias antes, quantos voltaram neste dia. <b>Minutos</b>: tempo médio por jogador.</p></details>
+      <h2>Plays por dia</h2>
+      <div class="dias" id="grafico"></div>
     </div>
 
-    <div class="cartao"><h2>Compras na Oficina</h2><p class="dica"><b>Noite média</b>: em que ponto da campanha, em média, a melhoria é comprada.</p><div class="rolar"><table id="tCompras"></table></div></div>
+    <div class="cartao">
+      <h2>Por dia</h2>
+      <p class="dica">D1 e D7 ficam na linha do dia em que os jogadores começaram (a coorte) e só aparecem quando o dia da volta já terminou. Dias em UTC (terminam às 21h de Brasília).</p>
+      <div class="rolar"><table id="porDia"></table></div>
+    </div>
 
-    <details class="cartao"><summary>Detalhes técnicos: erros e eventos</summary>
-      <h2 style="margin-top:12px">Erros mais recentes</h2><ol class="erros" id="erros"></ol><div class="rolar"><table id="tErros"></table></div>
-      <h2 style="margin-top:16px">Todos os eventos</h2><div class="rolar"><table id="tEventos"></table></div>
+    <details class="cartao">
+      <summary>Erros de JavaScript</summary>
+      <div id="erros"></div>
+    </details>
+
+    <details class="cartao">
+      <summary>Como cada número é calculado</summary>
+      <dl class="defs">
+        <dt>Play</dt><dd>Cada abertura da página do jogo. Começa quando o carregamento termina e acaba ao sair da página ou depois de 30 min sem atividade. Recarregar a página encerra a play e começa outra.</dd>
+        <dt>Jogador</dt><dd>Código aleatório guardado no save do jogo (Data Module da CrazyGames). Com login na CrazyGames é o mesmo em vários aparelhos; sem login, outro navegador ou aba anônima conta como outro jogador — igual à CrazyGames.</dd>
+        <dt>Total plays / players</dt><dd>Plays que começaram a carregar / jogadores distintos no período.</dd>
+        <dt>Avg playtime</dt><dd>Soma do tempo de todas as plays ÷ número de plays. Só conta com a aba visível; parado na frente do jogo continua contando (como na CrazyGames).</dd>
+        <dt>Gameplay conversion</dt><dd>Jogadores com uma play de 1+ min ÷ jogadores que abriram o jogo. A CrazyGames divide pelas visitas à página, que incluem quem saiu antes do jogo começar a carregar; por isso o número dela tende a ser um pouco menor.</dd>
+        <dt>Retention D1 / D7</dt><dd>Dos jogadores novos de um dia, quantos jogaram de novo exatamente 1 (ou 7) dias depois. Quem já jogava antes da telemetria existir não entra como novo.</dd>
+        <dt>Returning users %</dt><dd>Jogadores do período que já tinham jogado num dia anterior ÷ jogadores do período.</dd>
+        <dt>Avg loading time</dt><dd>Da abertura da página do jogo até o evento <code>load</code> dela (o mesmo ponto final que a CrazyGames usa para jogos HTML5). A CrazyGames começa a contar na página dela, um pouco antes.</dd>
+        <dt>Load / Gameplay crash rate</dt><dd>Plays em que o jogador recarregou a página durante o carregamento / durante o jogo ÷ total de plays (a CrazyGames conta recarga como crash).</dd>
+        <dt>Não medido aqui</dt><dd>Impressões, cliques, CTR e avaliação (likes) acontecem no site da CrazyGames, fora do jogo.</dd>
+      </dl>
     </details>
   </div>
 </main>
 <script>
-const $ = id => document.getElementById(id);
-const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const iso = t => new Date(t).toISOString().slice(0, 10);
-const soma = (d, k) => iso(Date.parse(d) + k * 864e5);
-const dm = d => d.slice(8) + '/' + d.slice(5, 7);
-const num = v => v === null || v === undefined ? '–' : v;
-const tempoTxt = s => s === null || s === undefined ? '–' : s >= 60 ? Math.floor(s / 60) + ' min ' + (s % 60 ? s % 60 + ' s' : '') : s + ' s';
-const MIN_AMOSTRA = 5;   // abaixo disso os percentuais não são confiáveis: não entram nas conclusões
+const NOMES = { STRAGGLER: 'Retardatário sobre o Canal', RESCUE: 'Resgate da Ala', SCRAMBLE: 'Scramble!', RADAR_DEFENSE: 'Defesa do Radar', AIRFIELD_DEFENSE: 'Defesa do Aeródromo', CONVOY: 'Defesa do Comboio', SEA_RESCUE: 'Resgate no Canal', INTERCEPT: 'Interceptar a Formação', ACE_HUNT: 'Caça ao Ás', PATROL: 'Patrulha de Caça' };
+const ORDEM = ['STRAGGLER', 'RESCUE', 'SCRAMBLE', 'RADAR_DEFENSE', 'AIRFIELD_DEFENSE', 'CONVOY', 'SEA_RESCUE', 'INTERCEPT', 'ACE_HUNT', 'PATROL'];
+const DIFS = { STANDARD: 'Padrão', VETERAN: 'Veterano', ACE: 'Ás', '-': '—' };
+const MODOS = { prologo: 'Prólogo', missao: 'Missões', patrulha: 'Patrulha' };
+// 1ª passagem pelo Basic Launch (24–30/10/2026), para comparar
+const BL1 = { tempo: '3m38s', d1: '1,83%', conv: '72,35%' };
 
-let senha = ''; try { senha = sessionStorage.getItem('senhaPainel') || ''; } catch (e) {}
-let estado = { de: '', ate: '' };   // vazio = tudo
-try { Object.assign(estado, JSON.parse(sessionStorage.getItem('periodoPainel') || '{}')); } catch (e) {}
-for (let v = 1; v <= 5; v++) $('volta').insertAdjacentHTML('beforeend', `<option value="${v}">${v}</option>`);
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const n0 = (v) => v == null ? '—' : Math.round(v).toLocaleString('pt-BR');
+const p2 = (v) => v == null ? '—' : (v * 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '%';
+const p0 = (v) => v == null ? '—' : Math.round(v * 100) + '%';
+const dur = (s) => { if (s == null) return '—'; s = Math.round(s); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), r = s % 60; return h ? `${h}h${String(m).padStart(2, '0')}m` : `${m}m${String(r).padStart(2, '0')}s`; };
+const seg = (ms) => ms == null ? '—' : (ms / 1000).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + 's';
+const hojeUTC = () => new Date().toISOString().slice(0, 10);
+const somaDias = (d, n) => new Date(Date.parse(d) + n * 864e5).toISOString().slice(0, 10);
+const dataCurta = (d) => d.slice(8, 10) + '/' + d.slice(5, 7);
 
-function presets() {
-  const h = iso(Date.now());
-  return [['Hoje', h, h], ['Ontem', soma(h, -1), soma(h, -1)], ['7 dias', soma(h, -6), h], ['30 dias', soma(h, -29), h], ['Tudo', '', '']];
-}
-function desenharChips() {
-  $('chips').innerHTML = presets().map(([nome, de, ate]) => `<button type="button" class="chip ${de === estado.de && ate === estado.ate ? 'on' : ''}" data-de="${de}" data-ate="${ate}">${nome}</button>`).join('');
-  $('de').value = estado.de; $('ate').value = estado.ate; $('de').max = $('ate').max = iso(Date.now());
-}
-function escolher(de, ate) { estado = { de, ate }; try { sessionStorage.setItem('periodoPainel', JSON.stringify(estado)); } catch (e) {} carregar(); }
-$('chips').onclick = e => { const b = e.target.closest('.chip'); if (b) escolher(b.dataset.de, b.dataset.ate); };
-$('aplicar').onclick = () => { let de = $('de').value, ate = $('ate').value; if (!de && !ate) return; if (!de) de = ate; if (!ate) ate = de; if (de > ate) [de, ate] = [ate, de]; escolher(de, ate); };
-$('dias').onclick = e => { const b = e.target.closest('.dia'); if (b) escolher(b.dataset.dia, b.dataset.dia); };
+let senha = '';
+try { senha = sessionStorage.getItem('painelSenha') || ''; } catch {}
 
-function periodoTxt(p) {
-  if (!p.filtrado) return 'todo o período (desde o início)';
-  if (p.de === p.ate) return p.de === p.hoje ? 'hoje (' + dm(p.de) + ')' : p.de === soma(p.hoje, -1) ? 'ontem (' + dm(p.de) + ')' : 'o dia ' + dm(p.de);
-  return 'de ' + dm(p.de) + ' a ' + dm(p.ate);
+function atalho(a) {
+  const h = hojeUTC();
+  if (a === 'hoje') return [h, h];
+  if (a === 'ontem') return [somaDias(h, -1), somaDias(h, -1)];
+  const n = Number(a);
+  return [somaDias(h, -(n - 1)), h];
 }
 
-function frases(d) {
-  const f = [], ns = d.noites, p = d.periodo, tot = d.total;
-  let ultima = 0; ns.forEach((n, i) => { if (n.jogadores) ultima = i + 1; });
-  if (!tot) return ['<span class="tag a">Sem dados</span> Ninguém abriu o jogo neste período.'];
-  f.push(`<b>${tot}</b> ${tot === 1 ? 'jogador abriu' : 'jogadores abriram'} o jogo ${p.filtrado ? '' : 'desde o início '}e <b>${ns[0].jogadores}</b> chegaram a jogar a noite 1${tot ? ' (' + Math.round(ns[0].jogadores / tot * 100) + '%)' : ''}.`);
-  if (ultima > 1) f.push(`Quem foi mais longe chegou à <b>noite ${ultima}</b>.`);
-  // maior perda entre noites
-  let pior = null;
-  for (let i = 0; i < ultima - 1; i++) { const n = ns[i]; if (n.vencedores >= MIN_AMOSTRA) { const s = Math.min(1, ns[i + 1].jogadores / n.vencedores); if (!pior || s < pior.s) pior = { i, s }; } }
-  if (pior) f.push(`<span class="tag ${pior.s < 0.6 ? 'r' : 'v'}">${pior.s < 0.6 ? 'Atenção' : 'Bom sinal'}</span> A maior perda é entre a <b>noite ${pior.i + 1}</b> e a <b>${pior.i + 2}</b>: ${Math.round(pior.s * 100)}% de quem venceu a noite ${pior.i + 1} começou a seguinte.`);
-  // noite mais difícil
-  let dificil = null;
-  ns.forEach((n, i) => { const t = n.vit + n.der; if (t >= MIN_AMOSTRA) { const v = n.vit / t; if (!dificil || v < dificil.v) dificil = { i, v, t }; } });
-  if (dificil && dificil.v < 0.7) f.push(`<span class="tag ${dificil.v < 0.4 ? 'r' : 'a'}">Dificuldade</span> A noite mais difícil é a <b>${dificil.i + 1}</b>: só ${Math.round(dificil.v * 100)}% das ${dificil.t} partidas terminaram em vitória.`);
-  // abandono
-  let ab = null;
-  ns.forEach((n, i) => { if (n.ini >= MIN_AMOSTRA && n.aband) { const a = n.aband / n.ini; if (!ab || a > ab.a) ab = { i, a }; } });
-  if (ab && ab.a >= 0.25) f.push(`<span class="tag a">Abandono</span> Na <b>noite ${ab.i + 1}</b>, ${Math.round(ab.a * 100)}% das partidas foram deixadas no meio${ns[ab.i].tempoAband !== null ? ' (em média aos ' + tempoTxt(ns[ab.i].tempoAband) + ')' : ''}.`);
-  const rs = d.resumo;
-  if (rs.d1 !== null) f.push(`<b>${rs.d1}%</b> dos jogadores novos voltam no dia seguinte${rs.d7 !== null ? ' e <b>' + rs.d7 + '%</b> depois de uma semana' : ''}.`);
-  if (tot < 30) f.push('<span class="tag a">Poucos dados</span> Com tão poucos jogadores os percentuais mudam muito de um dia para o outro.');
-  return f;
+function marcarAtalho() {
+  for (const b of document.querySelectorAll('#atalhos .chip')) {
+    const [de, ate] = atalho(b.dataset.a);
+    b.classList.toggle('on', de === $('de').value && ate === $('ate').value);
+  }
 }
-
-let ultimoD = null;
-function desenharFunil() {
-  const d = ultimoD; if (!d) return;
-  const ns = d.noites; let ultima = 1; ns.forEach((n, i) => { if (n.jogadores) ultima = i + 1; });
-  const ver = $('todas').checked ? 24 : ultima, max = Math.max(1, ...ns.map(n => n.jogadores));
-  $('tNoites').className = $('detalhes').checked ? '' : 'sem-det';
-  $('tNoites').innerHTML = '<tr><th>Noite</th><th class="barcel">Começaram</th><th>Venceram</th><th title="Dos que venceram, quantos começaram a noite seguinte">Seguiram</th><th title="Das partidas terminadas, quantas foram vitórias">Taxa de vitória</th><th title="Saíram no meio da noite">Saíram no meio</th><th class="det">Tempo (vitória)</th><th class="det">Tempo (derrota)</th><th class="det">Vida ao vencer</th><th class="det">Desafios cumpridos</th></tr>' +
-    ns.slice(0, ver).map((n, i) => {
-      const prox = ns[i + 1], seg = prox && n.vencedores ? Math.min(1, prox.jogadores / n.vencedores) : null, t = n.vit + n.der, tv = t ? n.vit / t : null;
-      const segC = seg === null || n.vencedores < MIN_AMOSTRA ? '' : seg < 0.6 ? 'r' : seg >= 0.8 ? 'v' : '', vC = tv === null || t < MIN_AMOSTRA ? '' : tv < 0.4 ? 'r' : '';
-      return `<tr><td>${n.n}</td><td class="barcel"><div><span class="bar" style="width:${n.jogadores / max * 100}%"></span>${n.jogadores}</div></td><td>${n.vencedores}</td>
-      <td>${seg === null ? '–' : `<span class="pill ${segC}">${Math.round(seg * 100)}%</span>`}</td><td>${tv === null ? '–' : `<span class="pill ${vC}">${Math.round(tv * 100)}%</span>`}</td>
-      <td>${n.aband ? n.aband + (n.tempoAband !== null ? ' <small class="s">(aos ' + tempoTxt(n.tempoAband) + ')</small>' : '') : '–'}</td>
-      <td class="det">${tempoTxt(n.tempoVit)}</td><td class="det">${tempoTxt(n.tempoDer)}</td><td class="det">${n.vida === null ? '–' : n.vida + '%'}</td><td class="det">${n.desafios === null ? '–' : n.desafios + '%'}</td></tr>`;
-    }).join('');
-}
-$('detalhes').onchange = $('todas').onchange = desenharFunil;
 
 async function carregar() {
-  desenharChips();
-  const q = new URLSearchParams({ volta: $('volta').value, origem: $('origem').value, disp: $('disp').value }); if (estado.de || estado.ate) { q.set('de', estado.de || estado.ate); q.set('ate', estado.ate || estado.de); }
-  const r = await fetch('/api/resumo?' + q, { headers: { 'x-senha': senha } });
-  const d = await r.json().catch(() => ({}));
-  if (!r.ok) { $('msg').textContent = d.erro || 'Erro ao carregar.'; $('entrar').hidden = false; $('conteudo').hidden = true; return; }
-  ultimoD = d; const p = d.periodo;
-  $('entrar').hidden = true; $('conteudo').hidden = false; $('semBanco').hidden = d.configurado;
-  const ORIG = { todos: 'todas as origens', cg: 'só CrazyGames', fora: 'só fora da CrazyGames' };
-  const DISP = { todos: 'todos os aparelhos', cel: 'só celular', pc: 'só computador' };
-  $('mostrando').innerHTML = `Mostrando <b>${periodoTxt(p)}</b> · ${ORIG[d.origem]} · ${DISP[d.disp]} · volta ${d.volta}`;
-  $('cCel').closest('.cartao').hidden = d.disp !== 'todos';
-  // aviso: o detalhe por noite só existe a partir do primeiro dia com dados diários
-  const nota = $('notaDetalhe');
-  if (p.filtrado && p.primeiroDetalhe && p.de < p.primeiroDetalhe) { nota.hidden = false; nota.textContent = `O funil por noite só existe a partir de ${dm(p.primeiroDetalhe)} (quando o filtro por dia entrou no ar). Antes disso há só os números gerais, então esses dias aparecem zerados no funil.`; }
-  else if (p.filtrado && !p.primeiroDetalhe) { nota.hidden = false; nota.textContent = 'Ainda não chegou nenhum dado com detalhe por dia. Atualize o jogo/painel e jogue uma noite para começar a encher.'; }
-  else if (d.disp !== 'todos' && p.primeiroDetalhe) { nota.hidden = false; nota.textContent = `O filtro de aparelho só tem dados desde ${dm(p.primeiroDetalhe)} (quando o jogo passou a informar o aparelho em cada evento). Antes disso, use "Todos".`; }
-  else if (d.disp !== 'todos') { nota.hidden = false; nota.textContent = 'Ainda não chegou nenhum dado com aparelho. Publique o telemetria.js novo no jogo e jogue uma noite.'; }
-  else nota.hidden = true;
-  $('frases').innerHTML = frases(d).map(x => `<li>${x}</li>`).join('');
-  const rs = d.resumo, n24 = d.noites[23];
-  $('nTotal').textContent = d.total; $('hTotal').textContent = p.filtrado ? 'que abriram o jogo no período' : 'que abriram o jogo desde o início';
-  $('v24').textContent = n24.vencedores; $('h24').textContent = n24.jogadores + ' chegaram à noite 24';
-  $('cMin').textContent = rs.minutos === null ? '–' : rs.minutos + ' min'; $('cD1').textContent = rs.d1 === null ? '–' : rs.d1 + '%'; $('cD7').textContent = rs.d7 === null ? '–' : rs.d7 + '%'; $('cCel').textContent = rs.celular === null ? '–' : rs.celular + '%';
-  $('cCarga').textContent = 'celular ' + (rs.cargaCel === null ? '–' : rs.cargaCel + ' s') + ' · pc ' + (rs.cargaPc === null ? '–' : rs.cargaPc + ' s');
-  desenharFunil();
-  const maxD = Math.max(1, ...d.porDia.map(x => x.jogadores));
-  $('dias').innerHTML = d.porDia.map(x => `<button type="button" class="dia ${p.filtrado && p.de === p.ate && x.dia === p.de ? 'on' : ''}" data-dia="${x.dia}" title="${dm(x.dia)}: ${x.jogadores} jogadores, ${x.novos} novos"><b>${x.jogadores}</b><i style="height:${x.jogadores / maxD * 100}%"></i>${dm(x.dia)}</button>`).join('');
-  $('tDias').innerHTML = '<tr><th>Dia</th><th>Jogadores</th><th>Novos</th><th>D1</th><th>D7</th><th>Minutos</th></tr>' + d.porDia.slice().reverse().map(x => `<tr><td>${dm(x.dia)}</td><td>${x.jogadores}</td><td>${x.novos}</td><td>${x.d1 === null ? '–' : x.d1 + '%'}</td><td>${x.d7 === null ? '–' : x.d7 + '%'}</td><td>${num(x.minutos)}</td></tr>`).join('');
-  const NOMES = { cad: 'Cadência', vida: 'Trenó', rena: 'Rena', carga: 'Recarga da rena', saco: 'Saco maior' };
-  $('tCompras').innerHTML = (d.compras || []).length ? '<tr><th>Melhoria</th><th>Compras</th><th>Noite média</th></tr>' + d.compras.map(c => `<tr><td>${esc(NOMES[c.k] || c.k)}</td><td>${c.vezes}</td><td>${num(c.noiteMedia)}</td></tr>`).join('') : '<tr><td>Nenhuma compra neste período.</td></tr>';
-  $('erros').innerHTML = d.erros.length ? d.erros.slice(0, 15).map(e => `<li><small>${e.t ? new Date(e.t).toLocaleString('pt-BR') : ''}</small>${esc(e.m)}</li>`).join('') : '<li>Nenhum erro registrado.</li>';
-  const ec = Object.entries(d.errosCont).sort((a, b) => b[1] - a[1]).slice(0, 10);
-  $('tErros').innerHTML = ec.length ? '<tr><th>Erro (mais frequentes)</th><th>Vezes</th></tr>' + ec.map(([m, c]) => `<tr><td style="white-space:normal;text-align:left">${esc(m)}</td><td>${c}</td></tr>`).join('') : '';
-  const ev = Object.entries(d.eventos).sort((a, b) => b[1] - a[1]);
-  $('tEventos').innerHTML = '<tr><th>Evento</th><th>Vezes</th></tr>' + ev.map(([k, v]) => `<tr><td>${esc(k)}</td><td>${v}</td></tr>`).join('');
-  if (document.body.classList.contains('rel')) gerarRelatorio();   // relatório aberto: acompanha os filtros
-}
-// ---------- relatório diário ----------
-const SEMANA = ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado'];
-const dataLonga = d => { const w = SEMANA[new Date(d + 'T12:00:00Z').getUTCDay()]; return w[0].toUpperCase() + w.slice(1) + ', ' + dm(d) + '/' + d.slice(0, 4); };
-const MAX_REL = 31;   // dias no máximo por relatório
-const COLS = [['jogadores', 'Jogadores'], ['novos', 'Novos'], ['noite1', 'Jogaram a noite 1'], ['maisLonge', 'Noite mais longe'], ['terminaram', 'Terminaram a campanha'],
-  ['minutos', 'Minutos por jogador'], ['d1', 'D1 (%)'], ['d7', 'D7 (%)'], ['celular', 'No celular (%)'], ['partidas', 'Partidas'], ['vitoria', 'Taxa de vitória (%)'],
-  ['abandonos', 'Saíram no meio'], ['compras', 'Compras na Oficina'], ['erros', 'Erros']];
-let relDados = null, relToken = 0;
-
-async function buscar(de, ate) {
-  const q = new URLSearchParams({ volta: $('volta').value, origem: $('origem').value, disp: $('disp').value, de, ate });
-  const r = await fetch('/api/resumo?' + q, { headers: { 'x-senha': senha } });
-  const d = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(d.erro || 'Erro ao carregar.');
-  return d;
-}
-function numerosDia(d) {
-  const ns = d.noites, s = k => ns.reduce((a, n) => a + n[k], 0), rs = d.resumo;
-  let ultima = 0; ns.forEach((n, i) => { if (n.jogadores) ultima = i + 1; });
-  const partidas = s('vit') + s('der');
-  return { jogadores: d.total, novos: d.porDia.reduce((a, x) => a + x.novos, 0), noite1: ns[0].jogadores, maisLonge: ultima || null, terminaram: ns[23].vencedores,
-    minutos: rs.minutos, d1: rs.d1, d7: rs.d7, celular: d.disp === 'todos' ? rs.celular : null, partidas, vitoria: partidas ? Math.round(s('vit') / partidas * 100) : null,
-    abandonos: s('aband'), compras: (d.compras || []).reduce((a, c) => a + c.vezes, 0), erros: Object.values(d.errosCont || {}).reduce((a, c) => a + +c, 0) };
-}
-function funilCurto(ns) {
-  let ultima = 0; ns.forEach((n, i) => { if (n.jogadores) ultima = i + 1; });
-  if (!ultima) return '';
-  return '<div class="rolar"><table><tr><th>Noite</th><th>Começaram</th><th>Venceram</th><th>Seguiram</th><th>Taxa de vitória</th><th>Saíram no meio</th></tr>' + ns.slice(0, ultima).map((n, i) => {
-    const prox = ns[i + 1], seg = prox && n.vencedores ? Math.min(1, prox.jogadores / n.vencedores) : null, t = n.vit + n.der, tv = t ? n.vit / t : null;
-    const segC = seg === null || n.vencedores < MIN_AMOSTRA ? '' : seg < 0.6 ? 'r' : seg >= 0.8 ? 'v' : '', vC = tv === null || t < MIN_AMOSTRA ? '' : tv < 0.4 ? 'r' : '';
-    return `<tr><td>${n.n}</td><td>${n.jogadores}</td><td>${n.vencedores}</td><td>${seg === null || i + 1 === ultima ? '–' : `<span class="pill ${segC}">${Math.round(seg * 100)}%</span>`}</td>
-      <td>${tv === null ? '–' : `<span class="pill ${vC}">${Math.round(tv * 100)}%</span>`}</td><td>${n.aband || '–'}</td></tr>`;
-  }).join('') + '</table></div>';
-}
-const NOMES_COMPRA = { cad: 'Cadência', vida: 'Trenó', rena: 'Rena', carga: 'Recarga da rena', saco: 'Saco maior' };
-function diaHTML(dia, d) {
-  const x = numerosDia(d), cols = COLS.filter(([k]) => k !== 'celular' || d.disp === 'todos');
-  const compras = (d.compras || []).filter(c => c.vezes > 0).map(c => esc(NOMES_COMPRA[c.k] || c.k) + ' ' + c.vezes).join(', ');
-  return `<section class="cartao relDia"><h3>${dataLonga(dia)}</h3>
-    <div class="relNums">${cols.map(([k, nome]) => `<div><span>${nome}</span><b>${num(x[k])}</b></div>`).join('')}</div>
-    <ul>${frases(d).map(f => `<li>${f}</li>`).join('')}</ul>${x.jogadores ? funilCurto(d.noites) : ''}
-    ${compras ? `<p class="dica" style="margin-bottom:0"><b>Compras:</b> ${compras}</p>` : ''}</section>`;
-}
-function periodoRel() {
-  const h = iso(Date.now()); let de = estado.de || estado.ate, ate = estado.ate || estado.de, nota = '';
-  if (!de) { de = soma(h, -6); ate = h; nota = 'Nenhum período escolhido: mostrando os últimos 7 dias. '; }
-  if (ate > h) ate = h; if (de > ate) de = ate;
-  if (Date.parse(ate) - Date.parse(de) > (MAX_REL - 1) * 864e5) { de = soma(ate, -(MAX_REL - 1)); nota += `O relatório vai até ${MAX_REL} dias: mostrando os últimos ${MAX_REL} do período. `; }
-  const dias = []; for (let d = ate; d >= de; d = soma(d, -1)) dias.push(d);   // do mais recente para o mais antigo
-  return { de, ate, dias, nota };
-}
-async function gerarRelatorio() {
-  const meu = ++relToken, { de, ate, dias, nota } = periodoRel();
-  document.body.classList.add('rel'); $('relatorio').hidden = false; relDados = null;
-  $('relTitulo').textContent = 'Relatório diário — ' + (de === ate ? dm(de) : dm(de) + ' a ' + dm(ate));
-  $('relTabela').innerHTML = ''; $('relDias').innerHTML = ''; $('relCsv').disabled = $('relImprimir').disabled = true;
-  const filtros = $('mostrando').textContent.split(' · ').slice(1).join(' · ');
-  $('relInfo').textContent = nota + 'Gerando… 0 de ' + dias.length + ' dias.';
-  const res = new Array(dias.length); let feitos = 0, prox = 0, periodo = null;
+  const q = new URLSearchParams({ de: $('de').value, ate: $('ate').value, origem: $('origem').value, disp: $('disp').value });
+  try { sessionStorage.setItem('painelFiltro', q.toString()); } catch {}
+  marcarAtalho();
+  $('mostrando').textContent = 'Carregando…';
+  let r;
   try {
-    const trab = async () => { while (prox < dias.length) { const j = prox++; res[j] = await buscar(dias[j], dias[j]); if (meu !== relToken) return; $('relInfo').textContent = nota + 'Gerando… ' + (++feitos) + ' de ' + dias.length + ' dias.'; } };
-    const todos = [trab(), trab(), trab(), trab()];
-    if (dias.length > 1) todos.push(buscar(de, ate).then(d => { periodo = d; }));
-    await Promise.all(todos);
-  } catch (e) { if (meu === relToken) $('relInfo').textContent = 'Não foi possível gerar o relatório: ' + e.message; return; }
-  if (meu !== relToken) return;
-  const disp = res[0].disp, cols = COLS.filter(([k]) => k !== 'celular' || disp === 'todos');
-  const linhas = dias.map((dia, j) => ({ dia, x: numerosDia(res[j]) }));
-  const total = periodo ? numerosDia(periodo) : null;
-  relDados = { de, ate, cols, linhas, total, filtros };
-  $('relInfo').textContent = nota + filtros + '. Dias em UTC (cada dia termina às 21h em Brasília). No período todo, quem jogou em mais de um dia conta uma vez só.';
-  $('relTabela').innerHTML = '<tr><th>Dia</th>' + cols.map(([, nome]) => `<th>${nome}</th>`).join('') + '</tr>' +
-    linhas.map(l => `<tr><td>${dm(l.dia)} <small class="s">${SEMANA[new Date(l.dia + 'T12:00:00Z').getUTCDay()].slice(0, 3)}</small></td>` + cols.map(([k]) => `<td>${num(l.x[k])}</td>`).join('') + '</tr>').join('') +
-    (total ? '<tr class="total"><td>Período todo</td>' + cols.map(([k]) => `<td>${num(total[k])}</td>`).join('') + '</tr>' : '');
-  $('relDias').innerHTML = dias.map((dia, j) => diaHTML(dia, res[j])).join('');
-  $('relCsv').disabled = $('relImprimir').disabled = false;
+    const resp = await fetch('/api/resumo?' + q, { headers: { 'x-senha': senha } });
+    if (resp.status === 401) { sair('Senha incorreta.'); return; }
+    r = await resp.json();
+    if (!resp.ok) throw new Error(r.erro || resp.status);
+  } catch (e) {
+    $('mostrando').textContent = '';
+    $('avisos').innerHTML = `<p class="erro">Não foi possível ler os dados: ${esc(e.message)}</p>`;
+    return;
+  }
+  desenhar(r);
 }
-function baixarCsv() {
-  const r = relDados; if (!r) return;
-  const cel = v => v === null || v === undefined ? '' : String(v).replace('.', ',');
-  const linha = (rot, x) => [rot, ...r.cols.map(([k]) => cel(x[k]))].join(';');
-  const txt = ['Dia;' + r.cols.map(([, n]) => n).join(';'), ...r.linhas.slice().reverse().map(l => linha(l.dia, l.x)), ...(r.total ? [linha('Período todo', r.total)] : [])].join('\r\n');
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob(['﻿' + txt], { type: 'text/csv;charset=utf-8' }));
-  a.download = `relatorio-save-the-holidays-${r.de}-a-${r.ate}.csv`; document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-}
-function fecharRelatorio() { relToken++; document.body.classList.remove('rel'); $('relatorio').hidden = true; }
-$('relBtn').onclick = () => {   // usa as datas digitadas, mesmo sem clicar em "Ver esses dias"
-  let de = $('de').value, ate = $('ate').value; if (!de) de = ate; if (!ate) ate = de; if (de > ate) [de, ate] = [ate, de];
-  if (de && (de !== estado.de || ate !== estado.ate)) { document.body.classList.add('rel'); $('relatorio').hidden = false; escolher(de, ate); } else gerarRelatorio();
-}; $('relFechar').onclick = fecharRelatorio; $('relCsv').onclick = baixarCsv; $('relImprimir').onclick = () => window.print();
 
-$('fSenha').onsubmit = e => { e.preventDefault(); senha = $('senha').value; try { sessionStorage.setItem('senhaPainel', senha); } catch (x) {} $('msg').textContent = ''; carregar(); };
-$('volta').onchange = carregar;
-$('disp').onchange = () => { try { sessionStorage.setItem('dispPainel', $('disp').value); } catch (e) {} carregar(); };
-try { const v = sessionStorage.getItem('dispPainel'); if (v) $('disp').value = v; } catch (e) {}
-$('origem').onchange = () => { try { sessionStorage.setItem('origemPainel', $('origem').value); } catch (e) {} carregar(); };
-try { const o = sessionStorage.getItem('origemPainel'); if (o) $('origem').value = o; } catch (e) {}
-$('sair').onclick = () => { fecharRelatorio(); senha = ''; try { sessionStorage.removeItem('senhaPainel'); } catch (x) {} $('entrar').hidden = false; $('conteudo').hidden = true; };
-if (senha) carregar();
+function desenhar(r) {
+  const nomeOrigem = { cg: 'CrazyGames', fora: 'fora da CrazyGames', todos: 'todas as origens (sem QA)', qa: 'QA Tool' }[r.origem];
+  const nomeDisp = { todos: 'todos os aparelhos', pc: 'desktop', cel: 'celular', tab: 'tablet' }[r.disp];
+  const per = r.periodo.de === r.periodo.ate ? dataCurta(r.periodo.de) : `${dataCurta(r.periodo.de)} a ${dataCurta(r.periodo.ate)}`;
+  $('mostrando').innerHTML = `Mostrando <b>${per}</b> (UTC) · <b>${esc(nomeOrigem)}</b> · <b>${esc(nomeDisp)}</b>`;
+
+  const av = [];
+  if (!r.configurado) av.push('<p class="erro">Banco não conectado: os números ficam só na memória do servidor e somem. Conecte o Upstash (veja o LEIA-ME).</p>');
+  if (r.periodo.ate === r.periodo.hoje) av.push('<p class="nota">O dia de hoje ainda está em andamento: os números dele vão mudar.</p>');
+  $('avisos').innerHTML = av.join('');
+
+  if (r.vazio) {
+    $('cartoes').innerHTML = '<div class="cartao">Nenhum dado para este filtro ainda.</div>';
+    for (const id of ['funil', 'missoes', 'porDia']) $(id).innerHTML = '';
+    $('grafico').innerHTML = ''; $('erros').innerHTML = '';
+    return;
+  }
+  const t = r.total;
+  const cartao = (rot, val, txt, ref) => `<div class="cartao"><span>${rot}</span><b>${val}</b><small>${txt}</small>${ref ? `<div class="ref">${ref}</div>` : ''}</div>`;
+  $('cartoes').innerHTML = [
+    cartao('Total plays', n0(t.plays), `${n0(t.playsCarregadas)} chegaram a carregar`),
+    cartao('Total players', n0(t.jogadores), `${n0(t.novos)} novos`),
+    cartao('Avg playtime', dur(t.tempoMedio), `por play · mediana ${dur(t.tempoMediana)}`, `1º Basic Launch: ${BL1.tempo} · bons jogos: 10+ min`),
+    cartao('Gameplay conversion', p2(t.conversao), 'jogadores com 1+ min ÷ jogadores', `1º Basic Launch: ${BL1.conv} · topo: 80%+`),
+    cartao('Retention D1', p2(t.d1.taxa), `${n0(t.d1.voltaram)} de ${n0(t.d1.coorte)} novos`, `1º Basic Launch: ${BL1.d1} · fortes: 10–15%`),
+    cartao('Retention D7', p2(t.d7.taxa), `${n0(t.d7.voltaram)} de ${n0(t.d7.coorte)} novos`),
+    cartao('Returning users %', p2(t.voltaramPct), 'já tinham jogado num dia anterior'),
+    cartao('Avg loading time', seg(t.cargaMedia), 'até o evento load da página'),
+    cartao('Load crash rate', p2(t.crashCarga.taxa), `${n0(t.crashCarga.plays)} plays · ${p2(t.crashCarga.jogadoresPct)} dos jogadores`),
+    cartao('Gameplay crash rate', p2(t.crashJogo.taxa), `${n0(t.crashJogo.plays)} plays · ${p2(t.crashJogo.jogadoresPct)} dos jogadores`),
+  ].join('');
+
+  const topo = t.funil[0].jogadores || 1;
+  $('funil').innerHTML = '<tr><th>Passo</th><th class="barcel"></th><th>Jogadores</th><th>% do 1º passo</th><th>% do passo anterior</th><th>Plays</th></tr>' +
+    t.funil.map((f, i) => {
+      const ant = i ? t.funil[i - 1].jogadores : null;
+      return `<tr><td>${esc(f.passo)}</td><td class="barcel"><div><span class="bar" style="width:${Math.max(1, f.jogadores / topo * 100)}%"></span></div></td>` +
+        `<td>${n0(f.jogadores)}</td><td>${p2(f.jogadores / topo)}</td><td>${ant ? p2(f.jogadores / ant) : '—'}</td><td>${f.plays == null ? '—' : n0(f.plays)}</td></tr>`;
+    }).join('');
+
+  const ms = [...r.missoes].sort((a, b) =>
+    Object.keys(MODOS).indexOf(a.modo) - Object.keys(MODOS).indexOf(b.modo) ||
+    ORDEM.indexOf(a.tipo) - ORDEM.indexOf(b.tipo) ||
+    Object.keys(DIFS).indexOf(a.dificuldade) - Object.keys(DIFS).indexOf(b.dificuldade));
+  const pv = (v) => v == null ? '—' : `<span class="pill ${v < 0.4 ? 'r' : v >= 0.7 ? 'v' : ''}">${p0(v)}</span>`;
+  $('missoes').innerHTML = ms.length ? '<tr><th>Missão</th><th>Dificuldade</th><th>Jogadores começaram</th><th>Jogadores venceram</th><th>Tentativas</th><th>Vitórias</th><th>Falhas</th><th>Mortes no fim</th><th>Abandonos</th><th>% vitória</th><th>Tempo médio</th><th>Tempo até vencer</th></tr>' +
+    ms.map((m) => `<tr><td>${esc(MODOS[m.modo] || m.modo)} · ${esc(NOMES[m.tipo] || m.tipo)}</td><td>${esc(DIFS[m.dificuldade] || m.dificuldade)}</td>` +
+      `<td>${n0(m.jogadores?.comecaram)}</td><td>${n0(m.jogadores?.venceram)}</td><td>${n0(m.comecou)}</td><td>${n0(m.ok)}</td><td>${n0(m.falha)}</td><td>${n0(m.morte)}</td><td>${n0(m.abandono)}</td>` +
+      `<td>${pv(m.vitoria)}</td><td>${dur(m.tempoMedio)}</td><td>${dur(m.tempoMedioOk)}</td></tr>`).join('')
+    : '<tr><td>Nenhuma missão no período.</td></tr>';
+  if (ms.length) $('missoes').insertAdjacentHTML('beforeend', '<tr><td colspan="12" class="dica" style="text-align:left;white-space:normal">"Jogadores começaram/venceram" somam todas as dificuldades da missão.</td></tr>');
+
+  const max = Math.max(1, ...r.dias.map((d) => d.plays));
+  $('grafico').innerHTML = r.dias.map((d) => `<div class="dia" title="${dataCurta(d.dia)}: ${d.plays} plays, ${d.jogadores} jogadores"><b>${d.plays || ''}</b><i style="height:${d.plays / max * 120}px"></i>${dataCurta(d.dia)}</div>`).join('');
+
+  $('porDia').innerHTML = '<tr><th>Dia</th><th>Plays</th><th>Jogadores</th><th>Novos</th><th>Voltaram</th><th>Tempo médio</th><th>Conversão</th><th>D1</th><th>D7</th><th>Carregamento</th><th>Crash carga</th><th>Crash jogo</th></tr>' +
+    [...r.dias].reverse().map((d) => `<tr><td>${dataCurta(d.dia)}</td><td>${n0(d.plays)}</td><td>${n0(d.jogadores)}</td><td>${n0(d.novos)}</td><td>${n0(d.voltaram)}</td>` +
+      `<td>${dur(d.tempoMedio)}</td><td>${p2(d.conversao)}</td><td>${d.d1 ? p2(d.d1.taxa) : '—'}</td><td>${d.d7 ? p2(d.d7.taxa) : '—'}</td>` +
+      `<td>${seg(d.cargaMedia)}</td><td>${n0(d.crashCarga)}</td><td>${n0(d.crashJogo)}</td></tr>`).join('') +
+    `<tr class="total"><td>Período</td><td>${n0(t.plays)}</td><td>${n0(t.jogadores)}</td><td>${n0(t.novos)}</td><td>${p2(t.voltaramPct)}</td><td>${dur(t.tempoMedio)}</td><td>${p2(t.conversao)}</td><td>${p2(t.d1.taxa)}</td><td>${p2(t.d7.taxa)}</td><td>${seg(t.cargaMedia)}</td><td>${n0(t.crashCarga.plays)}</td><td>${n0(t.crashJogo.plays)}</td></tr>`;
+
+  const cont = Object.entries(r.errosCont || {}).sort((a, b) => b[1] - a[1]).slice(0, 15);
+  $('erros').innerHTML = (cont.length ? '<table><tr><th>Mensagem</th><th>Vezes</th></tr>' + cont.map(([m, n]) => `<tr><td style="white-space:normal">${esc(m)}</td><td>${n0(n)}</td></tr>`).join('') + '</table>' : '<p class="dica">Nenhum erro no período.</p>') +
+    (r.erros.length ? '<ul class="erros">' + r.erros.map((e) => `<li><small>${new Date(e.t).toLocaleString('pt-BR')}</small>${esc(e.m)}</li>`).join('') + '</ul>' : '');
+}
+
+function sair(msg) {
+  senha = '';
+  try { sessionStorage.removeItem('painelSenha'); } catch {}
+  $('conteudo').hidden = true; $('entrar').hidden = false;
+  $('entrarErro').hidden = !msg; $('entrarErro').textContent = msg || '';
+}
+
+function iniciar() {
+  let q = null;
+  try { q = new URLSearchParams(sessionStorage.getItem('painelFiltro') || ''); } catch {}
+  const [de, ate] = atalho('7');
+  $('de').value = q?.get('de') || de; $('ate').value = q?.get('ate') || ate;
+  if (q?.get('origem')) $('origem').value = q.get('origem');
+  if (q?.get('disp')) $('disp').value = q.get('disp');
+  $('entrar').hidden = true; $('conteudo').hidden = false;
+  carregar();
+}
+
+$('entrar').addEventListener('submit', (e) => {
+  e.preventDefault();
+  senha = $('senha').value;
+  try { sessionStorage.setItem('painelSenha', senha); } catch {}
+  iniciar();
+});
+$('sair').addEventListener('click', () => sair());
+$('atualizar').addEventListener('click', carregar);
+for (const id of ['de', 'ate', 'origem', 'disp']) $(id).addEventListener('change', carregar);
+for (const b of document.querySelectorAll('#atalhos .chip')) b.addEventListener('click', () => { const [de, ate] = atalho(b.dataset.a); $('de').value = de; $('ate').value = ate; carregar(); });
+
+if (senha) iniciar(); else sair();
 </script>
 </body>
 </html>

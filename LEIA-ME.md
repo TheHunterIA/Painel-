@@ -1,89 +1,119 @@
-# Painel do Save the Holidays
+# Painel do Red Leader
 
-Recebe eventos anônimos do jogo (noites iniciadas, vencidas e perdidas, tempo, erros) e mostra um painel com o funil por noite.
-Nada pessoal é enviado: só um código de sessão aleatório, que muda a cada vez que o jogo abre.
+Recebe eventos anônimos do jogo e mostra as métricas **calculadas do jeito que a CrazyGames
+descreve no Data Dictionary** (https://docs.crazygames.com/resources/data-dictionary/): total
+de plays e jogadores, tempo médio por play, conversão, retenção D1/D7, jogadores que voltam,
+tempo de carregamento, crashes, funil de gameplay e, além disso, o resultado de cada missão.
+
+Nada pessoal é enviado: só códigos aleatórios (da play e do jogador), o tipo de aparelho e o que
+acontece no jogo.
 
 ## O que tem aqui
 
 | Arquivo | Para quê |
 |---|---|
-| `api/evento.js` | Recebe os eventos do jogo (`POST /api/evento`) e soma os contadores |
+| `api/evento.js` | Recebe os eventos do jogo (`POST /api/evento`) |
 | `api/resumo.js` | Entrega os números ao painel (`GET /api/resumo`), só com a senha |
-| `public/index.html` | O painel (abre na raiz do site) |
+| `lib/eventos.js` | Valida e grava cada evento |
+| `lib/resumo.js` | Calcula as métricas |
 | `lib/banco.js` | Conexão com o banco (Upstash Redis) |
+| `public/index.html` | O painel (abre na raiz do site) |
+| `teste/` | Testes dos cálculos com dados conhecidos |
+| `dev.mjs` | Servidor local para testar sem o Vercel |
+
+No jogo, o código que envia os eventos é `src/platform/telemetry/telemetry.ts`.
 
 ## Publicar no Vercel (uma vez)
 
-1. **Coloque estes arquivos num repositório novo no GitHub** (por exemplo `save-the-holidays-painel`): descompacte o zip e envie a pasta inteira.
-   Alternativa sem GitHub: instale o Vercel CLI (`npm i -g vercel`), entre na pasta e rode `vercel`.
-2. **No Vercel:** *Add New → Project*, escolha o repositório e clique em *Deploy*. Não precisa mudar nenhuma configuração.
-3. **Banco de dados (grátis):** no projeto, aba *Storage* → *Create Database* (ou *Marketplace*) → **Upstash** → *Redis* → plano gratuito → *Connect* ao projeto.
-   Isso cria sozinho as variáveis `UPSTASH_REDIS_REST_URL` e `UPSTASH_REDIS_REST_TOKEN` (ou `KV_REST_API_URL` e `KV_REST_API_TOKEN`; as duas formas funcionam).
-4. **Senha do painel:** *Settings → Environment Variables* → adicione `PAINEL_SENHA` com uma senha sua.
-5. **Publique de novo** (*Deployments* → *Redeploy*) para as variáveis valerem.
-6. Abra o endereço do projeto (ex.: `https://save-the-holidays-painel.vercel.app`), digite a senha e o painel aparece (vazio até chegarem dados).
+1. **Novo projeto no Vercel, a partir deste mesmo repositório:** *Add New → Project*, escolha
+   `Dogfight-1940` e, em **Root Directory**, escolha a pasta **`painel`**. Clique em *Deploy*.
+   (É um projeto separado do jogo; o projeto do jogo continua igual.)
+2. **Banco de dados (grátis):** no projeto do painel, aba *Storage* → *Create Database*
+   (ou *Marketplace*) → **Upstash** → *Redis* → plano gratuito → *Connect* ao projeto. Isso cria as
+   variáveis `UPSTASH_REDIS_REST_URL` e `UPSTASH_REDIS_REST_TOKEN` (ou `KV_REST_API_URL` e
+   `KV_REST_API_TOKEN`; as duas formas funcionam).
+3. **Senha do painel:** *Settings → Environment Variables* → `PAINEL_SENHA` com uma senha sua.
+4. **Publique de novo** (*Deployments* → *Redeploy*) para as variáveis valerem.
+5. Abra o endereço do painel (ex.: `https://red-leader-painel.vercel.app`) e entre com a senha.
 
 Sem o banco conectado o painel mostra um aviso vermelho: os números ficam só na memória e somem.
 
 ## Ligar o jogo ao painel
 
-No jogo, em `telemetria.js`, preencha o endereço do painel com `/api/evento` no fim:
+No **projeto do jogo** no Vercel: *Settings → Environment Variables* → `VITE_PAINEL_URL` com o
+endereço do painel, **sem** `/api/evento` no fim (ex.: `https://red-leader-painel.vercel.app`).
+Publique o jogo de novo e gere o build que vai para a CrazyGames com essa variável
+(`VITE_PAINEL_URL=https://... npm run build`).
 
-```js
-const ENDPOINT = window.__TELEMETRIA_URL || 'https://save-the-holidays-painel.vercel.app/api/evento';
+Sem essa variável o jogo não envia nada (por exemplo, rodando localmente).
+
+## Como cada número é calculado
+
+As regras abaixo seguem o Data Dictionary da CrazyGames. Onde não dá para medir igual, está dito.
+
+- **Play:** cada abertura da página do jogo. Começa quando o carregamento termina (evento `load`
+  da página) e termina quando o jogador sai da página ou depois de **30 minutos sem atividade**.
+  Recarregar a página encerra a play e começa outra. Atividade depois dos 30 minutos começa uma
+  play nova.
+- **Tempo de play:** só conta com a aba visível (trocar de aba pausa). Parado na frente do jogo
+  sem mexer continua contando, até os 30 minutos. O jogo envia o tempo a cada minuto, nos marcos
+  de 1, 5, 10, 30 e 60 minutos e ao esconder ou fechar a aba; o servidor guarda sempre o maior
+  valor recebido (um envio atrasado nunca diminui o tempo).
+- **Dia:** o da hora em que a play começou, em UTC (o dia termina às 21h de Brasília). Uma play
+  que atravessa a meia-noite conta inteira no dia em que começou.
+- **Jogador:** código aleatório guardado no save do jogo (Data Module da CrazyGames). Com login
+  na CrazyGames é o mesmo em vários aparelhos; sem login, outro navegador ou aba anônima conta
+  como outro jogador. É o mesmo critério da CrazyGames.
+- **Total plays / Total players:** plays que começaram a carregar / jogadores distintos no
+  período. As contagens usam conjuntos exatos, não estimativas.
+- **Avg playtime:** soma do tempo de todas as plays ÷ número de plays (só plays cujo carregamento
+  terminou; uma play sem tempo registrado conta 0 s). O painel mostra também a mediana.
+- **Gameplay conversion:** jogadores com uma play de 1+ minuto ÷ jogadores que abriram o jogo.
+  *Diferença:* a CrazyGames divide pelas visitas à página dela, que incluem quem saiu antes do
+  jogo começar a carregar; por isso o número dela tende a ser um pouco menor que o daqui.
+- **Retention D1 / D7:** dos jogadores **novos** de um dia, quantos jogaram de novo exatamente 1
+  (ou 7) dias depois. Só aparece quando o dia da volta já terminou. Quem já tinha save antes da
+  telemetria existir não entra como novo.
+- **Returning users %:** jogadores do período que já tinham jogado num dia anterior ÷ jogadores
+  do período.
+- **Avg loading time:** da abertura da página do jogo até o evento `load` dela (o mesmo ponto final
+  que a CrazyGames usa para jogos HTML5). *Diferença:* a CrazyGames começa a contar ao abrir a
+  página dela, um pouco antes.
+- **Load / Gameplay crash rate:** plays em que o jogador recarregou a página durante o
+  carregamento / durante o jogo ÷ total de plays. A CrazyGames conta recarga como crash.
+- **Funil de gameplay:** jogadores distintos que abriram o jogo, terminaram de carregar e jogaram
+  1, 5, 10, 30 e 60+ minutos numa play. O 1º passo da CrazyGames ("Game visited") acontece antes
+  do jogo carregar e não chega aqui.
+- **Missões:** cada tentativa termina em vitória, falha (objetivo perdido), morte (morreu e saiu
+  ou recomeçou) ou abandono (saiu vivo, ou fechou o jogo). O tempo da missão também só conta com
+  a aba visível.
+- **Origem:** *CrazyGames* (o SDK diz que está na CrazyGames), *QA Tool* (a ferramenta de teste
+  da CrazyGames, separada para não misturar) e *Fora da CrazyGames* (qualquer outro endereço).
+
+**Não medido aqui:** impressões, cliques, CTR e avaliação (likes) acontecem no site da
+CrazyGames, fora do jogo. Veja esses no Developer Portal.
+
+## Testar
+
+```bash
+cd painel && npm install && npm test
 ```
 
-Depois de publicar o jogo, abra-o, jogue uma noite e atualize o painel: os números devem aparecer em segundos.
+Os testes gravam eventos conhecidos (incluindo eventos fora de ordem, play que atravessa a
+meia-noite, recarga, jogador antigo e lixo) e conferem cada número. Rodam no banco em memória e,
+se houver `redis-server` instalado, também num Redis de verdade usando o cliente do Upstash.
 
-## Como ler o funil
-
-- **Jogadores:** quantas sessões começaram aquela noite (cada sessão conta uma vez, mesmo tentando várias vezes).
-- **Seguiram:** dos que venceram a noite, quantos começaram a seguinte. Abaixo de 60% fica vermelho: é ali que as pessoas param.
-- **% vitória:** das partidas terminadas naquela noite, quantas foram vencidas (muito baixo = noite difícil demais).
-- **Tempo e vida ao vencer:** médias das vitórias.
-
-A Noite do dia não entra no funil; aparece em *Outros eventos* (`noite_dia_inicio`, `noite_dia_vitoria`, `noite_dia_derrota`).
-
-## Origem: CrazyGames ou fora
-
-No topo do painel, **Origem** escolhe entre *Todos*, *CrazyGames* (o jogo aberto dentro do site da CrazyGames) e *Fora da CrazyGames* (endereço direto, link compartilhado, outro site).
-O jogo descobre sozinho de onde está sendo jogado. O que chegou antes dessa separação aparece como *fora*.
-
-## Filtrar por dia
-
-Em cima do painel ficam os atalhos **Hoje, Ontem, 7 dias, 30 dias e Tudo**, e dois campos de data para escolher qualquer intervalo (até 92 dias). Também dá para clicar numa barra do gráfico "Jogadores por dia" para ver só aquele dia. O filtro vale para o funil, os cartões, as compras, os erros e os eventos.
-
-- Os dias seguem o horário UTC: cada dia termina às 21h em Brasília.
-- **Importante:** o detalhe por noite de cada dia só é guardado a partir da publicação desta versão. O que chegou antes aparece só em **Tudo** (e nos números por dia de jogadores, novos, D1, D7 e minutos, que já eram guardados por dia). Se você escolher um dia anterior à publicação, o funil dele aparece zerado e o painel avisa.
-- O tempo das noites agora é arredondado no servidor, então valores com decimais (ex.: 12,4 s) deixam de ser descartados.
-
-## Filtrar por aparelho
-
-O seletor **Aparelho** (Todos / Celular / Computador) funciona junto com o filtro por dia. Para isso o `telemetria.js` novo manda o aparelho em todo evento. Só há dados por aparelho **depois** que o jogo com o `telemetria.js` novo for publicado; jogadores com a versão antiga em cache continuam só em "Todos".
-
-## Os outros números
-
-- **Tempo médio por jogador:** minutos de jogo por jogador, contando só o tempo com o jogo visível (últimos 7 dias no cartão; por dia na tabela).
-- **D1 e D7:** dos jogadores novos de um dia, quantos voltaram 1 dia (D1) ou 7 dias (D7) depois. Cada pessoa conta uma vez por dia, mesmo abrindo o jogo várias vezes.
-- **Jogando no celular:** parte das aberturas em celular ou tablet (tela de toque).
-- **Carregamento médio:** tempo da abertura da página até o jogo ficar pronto, separado em celular e computador.
-- **Abandonos:** saíram no meio da noite (voltaram ao menu ou fecharam o jogo) e, entre parênteses, em média aos quantos segundos.
-- **Desafios:** dos desafios possíveis nas vitórias (2 por noite), quantos foram cumpridos.
-- **Compras na Oficina:** quantas vezes cada melhoria foi comprada e em que noite da campanha, em média.
-
-Como o jogo não guarda nenhuma identificação, "jogador" no painel é uma sessão (cada abertura do jogo).
+Para ver o painel localmente: `npm run dev` (porta 3030, senha `teste`) e, em outro terminal,
+o jogo com `VITE_PAINEL_URL=http://localhost:3030 npm run dev`.
 
 ## Limites
 
-- O plano grátis do Upstash comporta dezenas de milhares de eventos por dia; cada noite jogada gera 2 eventos.
-- O endereço de envio é público (qualquer um pode mandar eventos). Os dados são validados e só somam contadores, mas números muito estranhos podem ser alguém enviando lixo.
-- Confira se a CrazyGames permite que o jogo envie dados para um servidor próprio antes de ligar em produção.
-
-## Relatório diário
-
-Escolha os dias (botões *Hoje*, *7 dias*, *30 dias* ou as datas **De/até**) e clique em **Relatório diário**. Aparece:
-
-- uma tabela com uma linha por dia (jogadores, novos, até que noite chegaram, tempo médio, D1/D7, celular, partidas, taxa de vitória, abandonos, compras, erros) e a linha **Período todo**;
-- um cartão para cada dia, com os números, o resumo em palavras e o funil das noites jogadas.
-
-Os filtros de **Origem**, **Aparelho** e **Volta** valem para o relatório (mudar um deles com o relatório aberto gera de novo). **Imprimir / salvar PDF** imprime só o relatório; **Baixar planilha (CSV)** baixa a tabela para abrir no Excel ou Google Planilhas. Sem dias escolhidos (*Tudo*), o relatório mostra os últimos 7 dias; o máximo é 31 dias por vez.
+- O plano grátis do Upstash comporta o volume do Basic Launch com folga: cada play gera poucos
+  eventos (abertura, carregamento, o tempo a cada minuto e as missões).
+- O endereço de envio é público (qualquer um pode mandar eventos). Tudo é validado, mas números
+  muito estranhos podem ser alguém enviando lixo.
+- Se o jogador fechar o navegador de forma brusca (sem o evento de saída), perde-se no máximo o
+  último minuto do tempo dessa play.
+- A CrazyGames pede um aviso de privacidade se o jogo coletar dados pessoais além dos eventos do
+  SDK dela. Os eventos daqui são anônimos, mas o código de jogador é um identificador
+  persistente: na dúvida, inclua um aviso simples no jogo.

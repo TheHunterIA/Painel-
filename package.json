@@ -1,8 +1,12 @@
 {
-  "name": "save-the-holidays-painel",
+  "name": "red-leader-painel",
   "private": true,
   "type": "module",
-  "description": "Recebe os eventos anônimos do jogo Save the Holidays e mostra um painel com os números por noite.",
+  "description": "Recebe os eventos anônimos do jogo Red Leader: Battle of Britain e mostra um painel com as métricas no formato da CrazyGames.",
+  "scripts": {
+    "test": "node --test teste/calculos_test.mjs",
+    "dev": "node dev.mjs"
+  },
   "dependencies": {
     "@upstash/redis": "1.41.0"
   }
