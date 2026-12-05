@@ -183,7 +183,7 @@ async function carregar() {
   $('mostrando').textContent = 'Carregando…';
   let r;
   try {
-    const resp = await fetch('/api/resumo?' + q, { headers: { 'x-senha': senha } });
+    const resp = await fetch('/api/resumo?' + q, { headers: { 'x-senha': encodeURIComponent(senha.trim()) } });
     if (resp.status === 401) { sair('Senha incorreta.'); return; }
     r = await resp.json();
     if (!resp.ok) throw new Error(r.erro || resp.status);
