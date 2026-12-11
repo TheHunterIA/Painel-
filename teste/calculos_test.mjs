@@ -193,3 +193,29 @@ test('cálculos num Redis de verdade (cliente @upstash/redis)', { skip: !temRedi
     srv.kill();
   }
 });
+
+// Antes de 10/12/2026 o servidor não gravava o conjunto de jogadores por dificuldade (mjd/mokd),
+// só o por modo|tipo (mj/mok). Num período que cruza essa data, a linha do prólogo não pode
+// contar só os jogadores dos dias novos.
+test('jogadores da missão em período que cruza dias sem o conjunto por dificuldade', async () => {
+  const b = memoria();
+  const g = (d, t) => gravarEvento(b, d, T(t));
+  const pro = { m: 'prologo', t: 'STRAGGLER', df: 'STANDARD' };
+  for (const [u, p] of [[A, 'pplaya01'], [B, 'pplayb01']]) {
+    await g(ev(u, 'cg', p, 'abriu'), D1);
+    await g(ev(u, 'cg', p, 'carregou', { ms: 3000 }), D1);
+    await g(ev(u, 'cg', p, 'missao', { k: 'ini', ...pro }), D1);
+    await g(ev(u, 'cg', p, 'missao', { k: 'fim', ...pro, r: 'ok', s: 60, mo: 0 }), D1);
+  }
+  await g(ev(C, 'cg', 'pplayc01', 'abriu'), D2);
+  await g(ev(C, 'cg', 'pplayc01', 'carregou', { ms: 3000 }), D2);
+  await g(ev(C, 'cg', 'pplayc01', 'missao', { k: 'ini', ...pro }), D2);
+  // dia 1 "antigo": apaga os conjuntos por dificuldade
+  const segs = await b.smembers('segs');
+  const velhas = segs.flatMap((s) => ['mjd', 'mokd'].map((c) => `${s}:${c}:2026-12-01:prologo|STRAGGLER|STANDARD`));
+  assert.ok((await b.del(...velhas)) > 0, 'o teste precisa apagar as chaves por dificuldade do dia 1');
+  const r = await calcularResumo(b, { de: '2026-12-01', ate: '2026-12-02', origem: 'cg' }, T(D3));
+  const linha = r.missoes.find((m) => m.modo === 'prologo');
+  assert.equal(linha.comecou, 3);
+  assert.deepEqual(linha.jogadores, { comecaram: 3, venceram: 2 });
+});
