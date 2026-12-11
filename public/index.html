@@ -91,6 +91,14 @@
       <p class="mostrando" id="mostrando"></p>
     </div>
 
+    <div class="cartao" id="blCartao">
+      <h2>Basic Launch: versão nova × nota da CrazyGames</h2>
+      <p class="dica">Sempre CrazyGames + desktop, independente dos filtros acima. Compara o período que a CrazyGames já mediu com os dias desde a mudança e estima a nota. A estimativa usa a diferença entre o painel e a CrazyGames no período de referência (a CrazyGames conta visitas que saem antes do jogo carregar; o painel, não) e aplica essa mesma diferença aos dias novos.</p>
+      <div class="linha"><label>Versão nova desde <input type="date" id="blDesde"></label></div>
+      <div class="rolar"><table id="blTabela"></table></div>
+      <p class="dica" id="blNota"></p>
+    </div>
+
     <div id="avisos"></div>
     <div class="numeros" id="cartoes"></div>
 
@@ -160,6 +168,14 @@ const MODOS = { prologo: 'Prólogo', missao: 'Missões', patrulha: 'Patrulha' };
 // 1ª passagem pelo Basic Launch (24–30/10/2026), para comparar
 const BL1 = { tempo: '3m38s', d1: '1,83%', conv: '72,35%' };
 
+// Basic Launch atual (começou 06/12/2026). Números do Developer Portal, Desktop, 07–10/12 (dias completos).
+const BL = {
+  ref: { de: '2026-12-07', ate: '2026-12-10', tempo: 306, conv: 0.6778, d1: 0.0279 },
+  // valor que dá +1 ponto (Basic Launch Results) e nota atual de cada métrica; CTR já está em 5
+  metas: { tempo: 372, conv: 0.7159, d1: 0.0318 },
+  notaAtual: 13, minimo: 14,
+  desdePadrao: '2026-12-10',
+};
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const n0 = (v) => v == null ? '—' : Math.round(v).toLocaleString('pt-BR');
@@ -310,6 +326,61 @@ function desenhar(r) {
     (r.erros.length ? '<ul class="erros">' + r.erros.map((e) => `<li><small>${new Date(e.t).toLocaleString('pt-BR')}</small>${esc(e.m)}</li>`).join('') + '</ul>' : '');
 }
 
+async function buscarResumo(params) {
+  const resp = await fetch('/api/resumo?' + new URLSearchParams(params), { headers: { 'x-senha': encodeURIComponent(senha.trim()) } });
+  const r = await resp.json();
+  if (!resp.ok) throw new Error(r.erro || resp.status);
+  return r;
+}
+
+async function carregarBL() {
+  const desde = $('blDesde').value || BL.desdePadrao;
+  try { localStorage.setItem('painelBLDesde', desde); } catch {}
+  $('blTabela').innerHTML = '<tr><td>Carregando…</td></tr>';
+  $('blNota').textContent = '';
+  let ref, nova;
+  try {
+    [ref, nova] = await Promise.all([
+      buscarResumo({ de: BL.ref.de, ate: BL.ref.ate, origem: 'cg', disp: 'pc' }),
+      buscarResumo({ de: desde, ate: hojeUTC(), origem: 'cg', disp: 'pc' }),
+    ]);
+  } catch (e) {
+    $('blTabela').innerHTML = `<tr><td class="erro">Não foi possível ler os dados: ${esc(e.message)}</td></tr>`;
+    return;
+  }
+  desenharBL(ref, nova, desde);
+}
+
+function desenharBL(ref, nova, desde) {
+  const tr = ref.total, tn = nova.total;
+  const linhas = [
+    { nome: 'Tempo médio', cg: BL.ref.tempo, meta: BL.metas.tempo, a: tr?.tempoMedio, b: tn?.tempoMedio, fmt: dur,
+      amostra: tn ? `${n0(tn.plays)} plays` : '' },
+    { nome: 'Conversão (1+ min)', cg: BL.ref.conv, meta: BL.metas.conv, a: tr?.conversao, b: tn?.conversao, fmt: p2,
+      amostra: tn ? `${n0(tn.jogadores)} jogadores` : '' },
+    { nome: 'D1', cg: BL.ref.d1, meta: BL.metas.d1, a: tr?.d1.taxa, b: tn?.d1.coorte ? tn.d1.taxa : null, fmt: p2,
+      amostra: tn?.d1.coorte ? `${n0(tn.d1.voltaram)} de ${n0(tn.d1.coorte)} novos` : 'ainda sem dia de volta completo' },
+  ];
+  let ganhos = 0, medidas = 0;
+  const corpo = linhas.map((l) => {
+    const fator = l.a > 0 ? l.cg / l.a : null;
+    const est = fator != null && l.b != null ? l.b * fator : null;
+    const varia = l.a > 0 && l.b != null ? l.b / l.a - 1 : null;
+    let ok = '—';
+    if (est != null) { medidas++; if (est >= l.meta) { ganhos++; ok = '<span class="pill v">passa</span>'; } else ok = '<span class="pill r">abaixo</span>'; }
+    const sinal = varia == null ? '—' : (varia >= 0 ? '+' : '') + (varia * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + '%';
+    return `<tr><td>${l.nome}</td><td>${l.fmt(l.cg)}</td><td>${l.fmt(l.a)}</td><td>${l.fmt(l.b)}<br><small class="dica">${esc(l.amostra)}</small></td>` +
+      `<td>${sinal}</td><td><b>${l.fmt(est)}</b></td><td>${l.fmt(l.meta)}</td><td>${ok}</td></tr>`;
+  }).join('');
+  const per = `${dataCurta(desde)} a ${dataCurta(hojeUTC())}`;
+  $('blTabela').innerHTML = `<tr><th>Métrica</th><th>CrazyGames ${dataCurta(BL.ref.de)}–${dataCurta(BL.ref.ate)}</th><th>Painel ${dataCurta(BL.ref.de)}–${dataCurta(BL.ref.ate)}</th>` +
+    `<th>Painel ${per}</th><th>Variação</th><th>Estimativa CrazyGames</th><th>Meta (+1 ponto)</th><th></th></tr>` + corpo;
+  const nota = BL.notaAtual + ganhos;
+  $('blNota').innerHTML = `Nota estimada se os próximos dias repetirem estes: <b>${nota}/20</b> (hoje ${BL.notaAtual}/20, mínimo ${BL.minimo}). ` +
+    (medidas < linhas.length ? 'Alguma métrica ainda não tem dado suficiente. ' : '') +
+    'O dia de hoje ainda está em andamento. Com poucos jogadores a estimativa oscila bastante; olhe a amostra de cada linha.';
+}
+
 function sair(msg) {
   senha = '';
   try { sessionStorage.removeItem('painelSenha'); } catch {}
@@ -324,8 +395,12 @@ function iniciar() {
   $('de').value = q?.get('de') || de; $('ate').value = q?.get('ate') || ate;
   if (q?.get('origem')) $('origem').value = q.get('origem');
   if (q?.get('disp')) $('disp').value = q.get('disp');
+  let desde = '';
+  try { desde = localStorage.getItem('painelBLDesde') || ''; } catch {}
+  $('blDesde').value = desde || BL.desdePadrao;
   $('entrar').hidden = true; $('conteudo').hidden = false;
   carregar();
+  carregarBL();
 }
 
 $('entrar').addEventListener('submit', (e) => {
@@ -335,7 +410,8 @@ $('entrar').addEventListener('submit', (e) => {
   iniciar();
 });
 $('sair').addEventListener('click', () => sair());
-$('atualizar').addEventListener('click', carregar);
+$('atualizar').addEventListener('click', () => { carregar(); carregarBL(); });
+$('blDesde').addEventListener('change', carregarBL);
 for (const id of ['de', 'ate', 'origem', 'disp']) $(id).addEventListener('change', carregar);
 for (const b of document.querySelectorAll('#atalhos .chip')) b.addEventListener('click', () => { const [de, ate] = atalho(b.dataset.a); $('de').value = de; $('ate').value = ate; carregar(); });
 
