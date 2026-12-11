@@ -48,6 +48,18 @@ async function popular(b) {
   await g(ev(B, 'cg', 'pplayb02', 'missao', { k: 'ini', m: 'missao', t: 'RESCUE', df: 'STANDARD' }), D1);
   await g(ev(B, 'cg', 'pplayb02', 'missao', { k: 'fim', m: 'missao', t: 'RESCUE', df: 'STANDARD', r: 'abandono', s: 100, mo: 0 }), D1);
 
+  // começo do jogo: A e B viram o menu e decolaram; só A chegou perto e acertou o bombardeiro
+  for (const n of ['menu', 'decolagem', 'emvoo', 'voo', 'virar']) {
+    await g(ev(A, 'cg', 'pplaya01', 'passo', { n }), D1);
+    await g(ev(B, 'cg', 'pplayb02', 'passo', { n }), D1);
+  }
+  await g(ev(A, 'cg', 'pplaya01', 'passo', { n: 'virar' }), D1); // repetido: conta 1
+  await g(ev(A, 'cg', 'pplaya01', 'passo', { n: 'perto' }), D1);
+  await g(ev(A, 'cg', 'pplaya01', 'passo', { n: 'acertou' }), D1);
+  // FPS em voo: A fluido (venceu o prólogo), B travando (morreu)
+  await g(ev(A, 'cg', 'pplaya01', 'perf', { fb: 'f60', q: 'HIGH', sw: false }), D1);
+  await g(ev(B, 'cg', 'pplayb02', 'perf', { fb: 'f20', q: 'ULTRA_LOW', sw: true }), D1);
+
   // C: antigo, fora da CrazyGames, fechou logo
   await g(ev(C, 'fora', 'pplayc03', 'abriu', {}, true), D1);
   await g(ev(C, 'fora', 'pplayc03', 'carregou', { ms: 2000 }, true), D1);
@@ -65,6 +77,8 @@ async function popular(b) {
   assert.equal(await g({ v: 1, u: 'x', o: 'cg', d: 'pc', p: 'pplaya09', e: 'abriu' }, D2), false);
   assert.equal(await g(ev(A, 'cg', 'pplaya05', 'tempo', { s: -5 }), D2), false);
   assert.equal(await g(ev(A, 'zz', 'pplaya05', 'abriu'), D2), false);
+  assert.equal(await g(ev(A, 'cg', 'pplaya05', 'passo', { n: 'qualquer' }), D2), false);
+  assert.equal(await g(ev(A, 'cg', 'pplaya05', 'perf', { fb: 'f99', q: 'HIGH' }), D2), false);
 }
 
 async function verificar(b) {
@@ -108,13 +122,31 @@ async function verificar(b) {
   const res = r.missoes.find((m) => m.tipo === 'RESCUE');
   assert.equal(res.abandono, 1);
 
+  // começo do jogo e desempenho
+  assert.equal(r.comeco.carregaram, 2);
+  assert.equal(r.comeco.passos.menu, 2);
+  assert.equal(r.comeco.passos.virar, 2);
+  assert.equal(r.comeco.passos.perto, 1);
+  assert.equal(r.comeco.passos.acertou, 1);
+  assert.equal(r.comeco.passos.achar, 0);
+  assert.equal(r.comeco.prologoComecou, 2);
+  assert.equal(r.comeco.prologoVenceu, 1);
+  const f20 = r.desempenho.faixas.find((x) => x.faixa === 'f20');
+  const f60 = r.desempenho.faixas.find((x) => x.faixa === 'f60');
+  assert.deepEqual([f20.jogadores, f20.prologoComecou, f20.prologoVenceu, f20.prologoTaxa], [1, 1, 0, 0]);
+  assert.deepEqual([f60.jogadores, f60.prologoComecou, f60.prologoVenceu, f60.prologoTaxa], [1, 1, 1, 1]);
+  assert.equal(r.desempenho.niveis.ULTRA_LOW, 1);
+  assert.equal(r.desempenho.niveis.HIGH, 1);
+  assert.equal(r.desempenho.semGpu, 1);
+
   // ---------------------------------------------------------------- todos, dias 1 e 2
   const r2 = await calcularResumo(b, { de: '2026-12-01', ate: '2026-12-02', origem: 'todos' }, T(D3));
   assert.equal(r2.total.jogadores, 3, 'A, B e C (distintos no período)');
   assert.equal(r2.total.novos, 2, 'C já jogava antes');
   assert.equal(r2.total.plays, 5);
   assert.equal(r2.total.aberturas, 7);
-  assert.equal(r2.total.voltaramPct, 1 / 3);
+  assert.equal(r2.total.voltaram, 2, 'A voltou no dia 2 e C já jogava antes');
+  assert.equal(r2.total.voltaramPct, 2 / 3);
   // tempos: 90, 65, 720, 0, 120 em 5 plays
   assert.equal(r2.total.tempoMedio, (90 + 65 + 720 + 0 + 120) / 5);
   assert.equal(r2.total.conversao, 2 / 3);
@@ -122,6 +154,13 @@ async function verificar(b) {
   assert.equal(r2.dias[1].novos, 0);
   assert.equal(r2.dias[1].voltaram, 1);
   assert.deepEqual(r2.total.d1, { coorte: 2, voltaram: 1, taxa: 0.5 }, 'o dia 2 ainda não tem D1 completo');
+
+  // só CrazyGames nos dias 1 e 2: todos começaram na janela, mas A voltou no dia 2 => 50% (nunca 0%)
+  const rCg2 = await calcularResumo(b, { de: '2026-12-01', ate: '2026-12-02', origem: 'cg' }, T(D3));
+  assert.equal(rCg2.total.jogadores, 2);
+  assert.equal(rCg2.total.novos, 2);
+  assert.equal(rCg2.total.voltaram, 1);
+  assert.equal(rCg2.total.voltaramPct, 0.5);
 
   // ---------------------------------------------------------------- fora da CrazyGames
   const r3 = await calcularResumo(b, { de: '2026-12-01', ate: '2026-12-02', origem: 'fora' }, T(D3));

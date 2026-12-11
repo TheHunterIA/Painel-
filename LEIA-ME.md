@@ -45,7 +45,10 @@ endereço do painel, **sem** `/api/evento` no fim (ex.: `https://red-leader-pain
 Publique o jogo de novo e gere o build que vai para a CrazyGames com essa variável
 (`VITE_PAINEL_URL=https://... npm run build`).
 
-Sem essa variável o jogo não envia nada (por exemplo, rodando localmente).
+Sem essa variável o jogo não envia nada (por exemplo, rodando localmente). Por isso, no Vercel,
+o build de **produção** do jogo falha se ela estiver faltando (ver `vite.config.ts`). Marque a
+variável para o ambiente **Production**. O Vite grava o valor no código na hora do build, então
+depois de criar ou mudar a variável é preciso publicar de novo.
 
 ## Como cada número é calculado
 

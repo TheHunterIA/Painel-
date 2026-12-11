@@ -101,6 +101,19 @@
     </div>
 
     <div class="cartao">
+      <h2>Começo do jogo e prólogo</h2>
+      <p class="dica">Jogadores distintos no período em cada passo, do fim do carregamento até vencer o prólogo. Mostra onde os jogadores novos desistem. Passos do prólogo contam só quem estava no prólogo. Dados a partir da versão com esta medição.</p>
+      <div class="rolar"><table id="comeco"></table></div>
+    </div>
+
+    <div class="cartao">
+      <h2>Desempenho (FPS em voo)</h2>
+      <p class="dica">FPS mediano dos primeiros 15 s de voo de cada play, cruzado com o prólogo. Se quem joga abaixo de 20 FPS vence bem menos o prólogo, o problema é desempenho.</p>
+      <div class="rolar"><table id="desempenho"></table></div>
+      <p class="dica" id="niveis"></p>
+    </div>
+
+    <div class="cartao">
       <h2>Missões</h2>
       <p class="dica">Cada tentativa: começou → terminou com vitória, falha (objetivo perdido), morte (morreu e saiu ou recomeçou) ou abandono (saiu da missão vivo, ou fechou o jogo). Jogadores distintos no período.</p>
       <div class="rolar"><table id="missoes"></table></div>
@@ -208,7 +221,7 @@ function desenhar(r) {
 
   if (r.vazio) {
     $('cartoes').innerHTML = '<div class="cartao">Nenhum dado para este filtro ainda.</div>';
-    for (const id of ['funil', 'missoes', 'porDia']) $(id).innerHTML = '';
+    for (const id of ['funil', 'comeco', 'desempenho', 'niveis', 'missoes', 'porDia']) $(id).innerHTML = '';
     $('grafico').innerHTML = ''; $('erros').innerHTML = '';
     return;
   }
@@ -221,7 +234,7 @@ function desenhar(r) {
     cartao('Gameplay conversion', p2(t.conversao), 'jogadores com 1+ min ÷ jogadores', `1º Basic Launch: ${BL1.conv} · topo: 80%+`),
     cartao('Retention D1', p2(t.d1.taxa), `${n0(t.d1.voltaram)} de ${n0(t.d1.coorte)} novos`, `1º Basic Launch: ${BL1.d1} · fortes: 10–15%`),
     cartao('Retention D7', p2(t.d7.taxa), `${n0(t.d7.voltaram)} de ${n0(t.d7.coorte)} novos`),
-    cartao('Returning users %', p2(t.voltaramPct), 'já tinham jogado num dia anterior'),
+    cartao('Returning users %', p2(t.voltaramPct), `${n0(t.voltaram)} de ${n0(t.jogadores)} jogaram após o 1º dia`),
     cartao('Avg loading time', seg(t.cargaMedia), 'até o evento load da página'),
     cartao('Load crash rate', p2(t.crashCarga.taxa), `${n0(t.crashCarga.plays)} plays · ${p2(t.crashCarga.jogadoresPct)} dos jogadores`),
     cartao('Gameplay crash rate', p2(t.crashJogo.taxa), `${n0(t.crashJogo.plays)} plays · ${p2(t.crashJogo.jogadoresPct)} dos jogadores`),
@@ -235,6 +248,42 @@ function desenhar(r) {
         `<td>${n0(f.jogadores)}</td><td>${p2(f.jogadores / topo)}</td><td>${ant ? p2(f.jogadores / ant) : '—'}</td><td>${f.plays == null ? '—' : n0(f.plays)}</td></tr>`;
     }).join('');
 
+  // começo do jogo e prólogo
+  const c = r.comeco, dsp = r.desempenho;
+  if (c) {
+    const P = c.passos;
+    const linhas = [
+      ['Carregamento terminou', c.carregaram],
+      ['Viram o título / menu', P.menu],
+      ['Tela de decolagem', P.decolagem],
+      ['Em voo (decolagem terminou)', P.emvoo],
+      ['Prólogo: começou', c.prologoComecou],
+      ['Prólogo: cinemática acabou', P.voo],
+      ['Prólogo: dica "virar"', P.virar],
+      ['Prólogo: dica "achar o alvo"', P.achar],
+      ['Prólogo: dica "acelerar"', P.acelerar],
+      ['Prólogo: dica "atirar"', P.atirar],
+      ['Prólogo: chegou a 1 km do bombardeiro', P.perto],
+      ['Prólogo: acertou o bombardeiro', P.acertou],
+      ['Prólogo: venceu', c.prologoVenceu],
+    ];
+    const topo2 = linhas[0][1] || 1;
+    $('comeco').innerHTML = '<tr><th>Passo</th><th class="barcel"></th><th>Jogadores</th><th>% do 1º passo</th><th>% do passo anterior</th></tr>' +
+      linhas.map(([nome, n], i) => {
+        const ant = i ? linhas[i - 1][1] : null;
+        return `<tr><td>${esc(nome)}</td><td class="barcel"><div><span class="bar" style="width:${Math.max(1, (n || 0) / topo2 * 100)}%"></span></div></td>` +
+          `<td>${n0(n)}</td><td>${p2((n || 0) / topo2)}</td><td>${ant ? p2((n || 0) / ant) : '—'}</td></tr>`;
+      }).join('');
+  }
+  if (dsp) {
+    const FX = { f20: 'Abaixo de 20 FPS', f40: '20 a 39 FPS', f60: '40 FPS ou mais' };
+    $('desempenho').innerHTML = '<tr><th>FPS em voo</th><th>Jogadores</th><th>Começaram o prólogo</th><th>Venceram o prólogo</th><th>% que venceu</th></tr>' +
+      dsp.faixas.map((x) => `<tr><td>${FX[x.faixa]}</td><td>${n0(x.jogadores)}</td><td>${n0(x.prologoComecou)}</td><td>${n0(x.prologoVenceu)}</td><td>${p2(x.prologoTaxa)}</td></tr>`).join('');
+    const NV = { ULTRA_LOW: 'Ultra leve', LOW: 'Baixo', MEDIUM: 'Médio', HIGH: 'Alto' };
+    $('niveis').textContent = 'Plays por qualidade gráfica: ' + Object.entries(dsp.niveis).map(([q, n]) => `${NV[q] || q} ${n0(n)}`).join(' · ') +
+      ` · Jogadores sem placa de vídeo (renderização por software): ${n0(dsp.semGpu)}`;
+  }
+
   const ms = [...r.missoes].sort((a, b) =>
     Object.keys(MODOS).indexOf(a.modo) - Object.keys(MODOS).indexOf(b.modo) ||
     ORDEM.indexOf(a.tipo) - ORDEM.indexOf(b.tipo) ||
@@ -245,7 +294,7 @@ function desenhar(r) {
       `<td>${n0(m.jogadores?.comecaram)}</td><td>${n0(m.jogadores?.venceram)}</td><td>${n0(m.comecou)}</td><td>${n0(m.ok)}</td><td>${n0(m.falha)}</td><td>${n0(m.morte)}</td><td>${n0(m.abandono)}</td>` +
       `<td>${pv(m.vitoria)}</td><td>${dur(m.tempoMedio)}</td><td>${dur(m.tempoMedioOk)}</td></tr>`).join('')
     : '<tr><td>Nenhuma missão no período.</td></tr>';
-  if (ms.length) $('missoes').insertAdjacentHTML('beforeend', '<tr><td colspan="12" class="dica" style="text-align:left;white-space:normal">"Jogadores começaram/venceram" somam todas as dificuldades da missão.</td></tr>');
+  if (ms.length) $('missoes').insertAdjacentHTML('beforeend', '<tr><td colspan="12" class="dica" style="text-align:left;white-space:normal">% vitória considera todas as tentativas iniciadas (incluindo saídas abruptas sem evento de fim).</td></tr>');
 
   const max = Math.max(1, ...r.dias.map((d) => d.plays));
   $('grafico').innerHTML = r.dias.map((d) => `<div class="dia" title="${dataCurta(d.dia)}: ${d.plays} plays, ${d.jogadores} jogadores"><b>${d.plays || ''}</b><i style="height:${d.plays / max * 120}px"></i>${dataCurta(d.dia)}</div>`).join('');
@@ -254,7 +303,7 @@ function desenhar(r) {
     [...r.dias].reverse().map((d) => `<tr><td>${dataCurta(d.dia)}</td><td>${n0(d.plays)}</td><td>${n0(d.jogadores)}</td><td>${n0(d.novos)}</td><td>${n0(d.voltaram)}</td>` +
       `<td>${dur(d.tempoMedio)}</td><td>${p2(d.conversao)}</td><td>${d.d1 ? p2(d.d1.taxa) : '—'}</td><td>${d.d7 ? p2(d.d7.taxa) : '—'}</td>` +
       `<td>${seg(d.cargaMedia)}</td><td>${n0(d.crashCarga)}</td><td>${n0(d.crashJogo)}</td></tr>`).join('') +
-    `<tr class="total"><td>Período</td><td>${n0(t.plays)}</td><td>${n0(t.jogadores)}</td><td>${n0(t.novos)}</td><td>${p2(t.voltaramPct)}</td><td>${dur(t.tempoMedio)}</td><td>${p2(t.conversao)}</td><td>${p2(t.d1.taxa)}</td><td>${p2(t.d7.taxa)}</td><td>${seg(t.cargaMedia)}</td><td>${n0(t.crashCarga.plays)}</td><td>${n0(t.crashJogo.plays)}</td></tr>`;
+    `<tr class="total"><td>Período</td><td>${n0(t.plays)}</td><td>${n0(t.jogadores)}</td><td>${n0(t.novos)}</td><td>${n0(t.voltaram)} (${p2(t.voltaramPct)})</td><td>${dur(t.tempoMedio)}</td><td>${p2(t.conversao)}</td><td>${p2(t.d1.taxa)}</td><td>${p2(t.d7.taxa)}</td><td>${seg(t.cargaMedia)}</td><td>${n0(t.crashCarga.plays)}</td><td>${n0(t.crashJogo.plays)}</td></tr>`;
 
   const cont = Object.entries(r.errosCont || {}).sort((a, b) => b[1] - a[1]).slice(0, 15);
   $('erros').innerHTML = (cont.length ? '<table><tr><th>Mensagem</th><th>Vezes</th></tr>' + cont.map(([m, n]) => `<tr><td style="white-space:normal">${esc(m)}</td><td>${n0(n)}</td></tr>`).join('') + '</table>' : '<p class="dica">Nenhum erro no período.</p>') +
