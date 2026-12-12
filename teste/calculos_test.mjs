@@ -6,8 +6,8 @@ import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
 import { Redis } from '@upstash/redis';
 import { memoria } from '../lib/banco.js';
-import { gravarEvento } from '../lib/eventos.js';
-import { calcularResumo } from '../lib/resumo.js';
+import { gravarEvento, MARCO_DIA } from '../lib/eventos.js';
+import { calcularResumo, somaDias } from '../lib/resumo.js';
 import { subirShim } from './redis-shim.mjs';
 
 const T = (iso) => Date.parse(iso);
@@ -220,36 +220,39 @@ test('jogadores da missão em período que cruza dias sem o conjunto por dificul
   assert.deepEqual(linha.jogadores, { comecaram: 3, venceram: 2 });
 });
 
-// Marcador: só conta plays criadas depois que ele entrou no ar; a visão normal continua igual.
-test('marcador conta do zero e não duplica a visão normal', async () => {
+// Marcador: só conta plays criadas no dia dele depois que entrou no ar; a visão normal continua igual.
+test('marcador conta do zero só no dia dele e não duplica a visão normal', async () => {
   const b = memoria();
   const g = (d, t) => gravarEvento(b, d, T(t));
+  const M1 = MARCO_DIA + 'T15:00:00Z', M2 = somaDias(MARCO_DIA, 1) + 'T12:00:00Z', M3 = somaDias(MARCO_DIA, 2) + 'T12:00:00Z';
   // play "antiga": criada antes do marcador (pd sem o 4º campo), continua mandando eventos depois
-  await b.set('pd:pplayc01', `2026-12-01|cg.pc|${C}`);
+  await b.set('pd:pplayc01', `${MARCO_DIA}|cg.pc|${C}`);
   await b.sadd('segs', 'cg.pc');
-  await b.sadd('cg.pc:plays:2026-12-01', 'pplayc01');
-  await b.sadd('cg.pc:pl:2026-12-01', C);
-  await g(ev(C, 'cg', 'pplayc01', 'carregou', { ms: 2000 }), D1);
-  await g(ev(C, 'cg', 'pplayc01', 'tempo', { s: 400 }), D1);
-  // plays novas
-  await g(ev(A, 'cg', 'pplaya01', 'abriu'), D1);
-  await g(ev(A, 'cg', 'pplaya01', 'carregou', { ms: 3000 }), D1);
-  await g(ev(A, 'cg', 'pplaya01', 'tempo', { s: 90 }), D1);
-  await g(ev(B, 'cg', 'pplayb01', 'carregou', { ms: 3000 }), D2);
-  await g(ev(B, 'cg', 'pplayb01', 'tempo', { s: 30 }), D2);
+  await b.sadd(`cg.pc:plays:${MARCO_DIA}`, 'pplayc01');
+  await b.sadd(`cg.pc:pl:${MARCO_DIA}`, C);
+  await g(ev(C, 'cg', 'pplayc01', 'carregou', { ms: 2000 }), M1);
+  await g(ev(C, 'cg', 'pplayc01', 'tempo', { s: 400 }), M1);
+  // play nova no dia do marcador
+  await g(ev(A, 'cg', 'pplaya01', 'abriu'), M1);
+  await g(ev(A, 'cg', 'pplaya01', 'carregou', { ms: 3000 }), M1);
+  await g(ev(A, 'cg', 'pplaya01', 'tempo', { s: 90 }), M1);
+  // play do dia seguinte: só no painel normal
+  await g(ev(B, 'cg', 'pplayb01', 'carregou', { ms: 3000 }), M2);
+  await g(ev(B, 'cg', 'pplayb01', 'tempo', { s: 30 }), M2);
+  assert.equal(await b.get('pd:pplayb01'), `${somaDias(MARCO_DIA, 1)}|cg.pc|${B}`);
 
-  const normal = await calcularResumo(b, { de: '2026-12-01', ate: '2026-12-02', origem: 'cg' }, T(D3));
+  const normal = await calcularResumo(b, { de: MARCO_DIA, ate: somaDias(MARCO_DIA, 1), origem: 'cg' }, T(M3));
   assert.deepEqual(normal.segs, ['cg.pc']);
   assert.equal(normal.total.jogadores, 3);
 
-  const m = await calcularResumo(b, { de: '2026-11-20', ate: '2026-12-02', origem: 'cg', marco: '1' }, T(D3));
+  const m = await calcularResumo(b, { de: '2026-11-20', ate: somaDias(MARCO_DIA, 1), origem: 'cg', marco: '1' }, T(M3));
   assert.equal(m.marco, true);
-  assert.equal(m.marcoIni, T(D1));
-  assert.equal(m.periodo.de, '2026-12-01', 'o período começa no dia do marcador');
+  assert.equal(m.marcoIni, T(M1));
+  assert.equal(m.periodo.de, MARCO_DIA, 'o período começa no dia do marcador');
   assert.deepEqual(m.segs, ['m1~cg.pc']);
-  assert.equal(m.total.jogadores, 2, 'a play antiga de C fica fora do marcador');
+  assert.equal(m.total.jogadores, 1, 'só a play nova do dia do marcador');
 
-  const vazio = await calcularResumo(memoria(), { marco: '1' }, T(D3));
+  const vazio = await calcularResumo(memoria(), { marco: '1' }, T(M3));
   assert.equal(vazio.vazio, true);
   assert.equal(vazio.marcoIni, null);
 });
