@@ -121,6 +121,7 @@
       <p class="dica">FPS mediano dos primeiros 15 s de voo de cada play, cruzado com o prólogo. Se quem joga abaixo de 20 FPS vence bem menos o prólogo, o problema é desempenho.</p>
       <div class="rolar"><table id="desempenho"></table></div>
       <p class="dica" id="niveis"></p>
+      <div class="rolar"><table id="origens"></table></div>
     </div>
 
     <div class="cartao so-completo">
@@ -248,7 +249,7 @@ function desenhar(r) {
 
   if (r.vazio) {
     $('cartoes').innerHTML = '<div class="cartao">Nenhum dado para este filtro ainda.</div>';
-    for (const id of ['funil', 'comeco', 'desempenho', 'niveis', 'missoes', 'porDia']) $(id).innerHTML = '';
+    for (const id of ['funil', 'comeco', 'desempenho', 'niveis', 'origens', 'missoes', 'porDia']) $(id).innerHTML = '';
     $('grafico').innerHTML = ''; $('erros').innerHTML = '';
     return;
   }
@@ -309,6 +310,21 @@ function desenhar(r) {
     const NV = { ULTRA_LOW: 'Ultra leve', LOW: 'Baixo', MEDIUM: 'Médio', HIGH: 'Alto' };
     $('niveis').textContent = 'Plays por qualidade gráfica: ' + Object.entries(dsp.niveis).map(([q, n]) => `${NV[q] || q} ${n0(n)}`).join(' · ') +
       ` · Jogadores sem placa de vídeo (renderização por software): ${n0(dsp.semGpu)}`;
+    // por que cada nível foi escolhido, e o FPS que deu (plays)
+    const OR = { carga: 'Teste do carregamento', voo: 'FPS caiu em voo', salvo: 'Escolha guardada (visita anterior)', soft: 'Sem placa de vídeo', manual: 'Escolhido pelo jogador' };
+    const TL = { a8: 'menos de 8 ms', a12: '8–12 ms', a16: '12–16 ms', a20: '16–20 ms', a30: '20–30 ms', m30: '30 ms ou mais' };
+    const o = dsp.origensNivel || {};
+    const lin = {};
+    for (const [f, n] of Object.entries(o)) {
+      const [a1, a2, fb] = f.split('|');
+      const nome = a1 === 'lm' ? `Teste do Baixo: ${TL[a2] || a2}` : `${NV[a1] || a1} · ${OR[a2] || a2}`;
+      (lin[nome] ||= { f20: 0, f40: 0, f60: 0, lm: a1 === 'lm', ord: a1 === 'lm' ? Object.keys(TL).indexOf(a2) : 0 })[fb] += Number(n);
+    }
+    const ls = Object.entries(lin).sort((a, b) => a[1].lm - b[1].lm || a[1].ord - b[1].ord || a[0].localeCompare(b[0]));
+    $('origens').innerHTML = ls.length
+      ? '<tr><th>Nível · por quê (plays)</th><th>Abaixo de 20 FPS</th><th>20 a 39</th><th>40 ou mais</th></tr>' +
+        ls.map(([nome, x]) => `<tr><td>${esc(nome)}</td><td>${n0(x.f20)}</td><td>${n0(x.f40)}</td><td>${n0(x.f60)}</td></tr>`).join('')
+      : '';
   }
 
   const ms = [...r.missoes].sort((a, b) =>
