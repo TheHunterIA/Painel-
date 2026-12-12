@@ -62,8 +62,8 @@ async function popular(b) {
   await g(ev(A, 'cg', 'pplaya01', 'passo', { n: 'perto' }), D1);
   await g(ev(A, 'cg', 'pplaya01', 'passo', { n: 'acertou' }), D1);
   // FPS em voo: A fluido (venceu o prólogo), B travando (morreu)
-  await g(ev(A, 'cg', 'pplaya01', 'perf', { fb: 'f60', q: 'HIGH', sw: false }), D1);
-  await g(ev(B, 'cg', 'pplayb02', 'perf', { fb: 'f20', q: 'ULTRA_LOW', sw: true }), D1);
+  await g(ev(A, 'cg', 'pplaya01', 'perf', { fb: 'f60', q: 'HIGH', sw: false, qo: 'carga', lm: 5 }), D1);
+  await g(ev(B, 'cg', 'pplayb02', 'perf', { fb: 'f20', q: 'ULTRA_LOW', sw: true, qo: 'soft', lm: null }), D1);
 
   // C: antigo, fora da CrazyGames, fechou logo
   await g(ev(C, 'fora', 'pplayc03', 'abriu', {}, true), D1);
@@ -143,6 +143,7 @@ async function verificar(b) {
   assert.equal(r.desempenho.niveis.ULTRA_LOW, 1);
   assert.equal(r.desempenho.niveis.HIGH, 1);
   assert.equal(r.desempenho.semGpu, 1);
+  assert.deepEqual(r.desempenho.origensNivel, { 'HIGH|carga|f60': 1, 'lm|a8|f60': 1, 'ULTRA_LOW|soft|f20': 1 });
 
   // ---------------------------------------------------------------- todos, dias 1 e 2
   const r2 = await resumoDe(b, { de: '2026-12-01', ate: '2026-12-02', origem: 'todos' }, T(D3));
