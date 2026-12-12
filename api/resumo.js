@@ -1,7 +1,7 @@
 // Números do painel (protegido pela senha da variável PAINEL_SENHA, enviada no cabeçalho x-senha).
 // ?de=AAAA-MM-DD&ate=AAAA-MM-DD (UTC, até 92 dias), ?origem=cg|fora|qa|todos, ?disp=pc|cel|tab|todos, ?marco=1 (só plays desde o marcador)
-import { banco, configurado } from '../lib/banco.js';
-import { calcularResumo } from '../lib/resumo.js';
+import { banco, configurado, nomeBanco } from '../lib/banco.js';
+import { resumoDe } from '../lib/resumo.js';
 
 // Ignora espaços, quebras de linha e aspas em volta (comuns ao colar o valor no Vercel)
 const limpar = (s) => String(s ?? '').trim().replace(/^(['"])(.*)\1$/s, '$2').trim();
@@ -23,7 +23,7 @@ export default async function handler(req, res) {
     const chave = JSON.stringify([q.de, q.ate, q.origem, q.disp, q.marco]);
     const c = cache.get(chave);
     if (c && Date.now() - c.t < CACHE_MS) return res.status(200).json(c.r);
-    const r = { configurado, ...(await calcularResumo(banco, q)) };
+    const r = { configurado, banco: nomeBanco, ...(await resumoDe(banco, q)) };
     if (cache.size > 50) cache.clear();
     cache.set(chave, { t: Date.now(), r });
     return res.status(200).json(r);

@@ -242,7 +242,7 @@ function desenhar(r) {
   $('marcoRotulo').hidden = !!r.economico && !r.marco;
   const av = [];
   if (r.economico) av.push('<p class="nota">Modo econômico (plano gratuito do Upstash): o painel mostra só Playtime, conversão, funil de tempo, carregamento e crashes. Missões, prólogo, FPS e erros não estão sendo gravados.</p>');
-  if (!r.configurado) av.push('<p class="erro">Banco não conectado: os números ficam só na memória do servidor e somem. Conecte o Upstash (veja o LEIA-ME).</p>');
+  if (!r.configurado) av.push('<p class="erro">Banco não conectado: os números ficam só na memória do servidor e somem. Conecte o Firebase (veja o LEIA-ME).</p>');
   if (r.periodo.ate === r.periodo.hoje) av.push('<p class="nota">O dia de hoje ainda está em andamento: os números dele vão mudar.</p>');
   $('avisos').innerHTML = av.join('');
 

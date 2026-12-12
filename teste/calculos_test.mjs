@@ -7,7 +7,9 @@ import { spawn, spawnSync } from 'node:child_process';
 import { Redis } from '@upstash/redis';
 import { memoria } from '../lib/banco.js';
 import { gravarEvento, MARCO_DIA } from '../lib/eventos.js';
-import { calcularResumo, somaDias } from '../lib/resumo.js';
+import { calcularResumo, resumoDe, somaDias } from '../lib/resumo.js';
+import { firebase } from '../lib/firebase.js';
+import { subirRtdbFalso } from './rtdb-falso.mjs';
 import { subirShim } from './redis-shim.mjs';
 
 // Os testes de cálculo usam o modo completo (com missões, passos e FPS); o econômico tem teste próprio.
@@ -88,7 +90,7 @@ async function verificar(b) {
   await popular(b);
 
   // ---------------------------------------------------------------- só CrazyGames, dia 1
-  const r = await calcularResumo(b, { de: '2026-12-01', ate: '2026-12-01', origem: 'cg' }, T(D3));
+  const r = await resumoDe(b, { de: '2026-12-01', ate: '2026-12-01', origem: 'cg' }, T(D3));
   const d = r.dias[0];
   assert.equal(d.plays, 3, 'plays carregadas (A1, A4, B2)');
   assert.equal(d.aberturas, 5, 'aberturas (A1, A4, A6, A7, B2)');
@@ -143,7 +145,7 @@ async function verificar(b) {
   assert.equal(r.desempenho.semGpu, 1);
 
   // ---------------------------------------------------------------- todos, dias 1 e 2
-  const r2 = await calcularResumo(b, { de: '2026-12-01', ate: '2026-12-02', origem: 'todos' }, T(D3));
+  const r2 = await resumoDe(b, { de: '2026-12-01', ate: '2026-12-02', origem: 'todos' }, T(D3));
   assert.equal(r2.total.jogadores, 3, 'A, B e C (distintos no período)');
   assert.equal(r2.total.novos, 2, 'C já jogava antes');
   assert.equal(r2.total.plays, 5);
@@ -159,20 +161,20 @@ async function verificar(b) {
   assert.deepEqual(r2.total.d1, { coorte: 2, voltaram: 1, taxa: 0.5 }, 'o dia 2 ainda não tem D1 completo');
 
   // só CrazyGames nos dias 1 e 2: todos começaram na janela, mas A voltou no dia 2 => 50% (nunca 0%)
-  const rCg2 = await calcularResumo(b, { de: '2026-12-01', ate: '2026-12-02', origem: 'cg' }, T(D3));
+  const rCg2 = await resumoDe(b, { de: '2026-12-01', ate: '2026-12-02', origem: 'cg' }, T(D3));
   assert.equal(rCg2.total.jogadores, 2);
   assert.equal(rCg2.total.novos, 2);
   assert.equal(rCg2.total.voltaram, 1);
   assert.equal(rCg2.total.voltaramPct, 0.5);
 
   // ---------------------------------------------------------------- fora da CrazyGames
-  const r3 = await calcularResumo(b, { de: '2026-12-01', ate: '2026-12-02', origem: 'fora' }, T(D3));
+  const r3 = await resumoDe(b, { de: '2026-12-01', ate: '2026-12-02', origem: 'fora' }, T(D3));
   assert.equal(r3.total.jogadores, 1);
   assert.equal(r3.total.tempoMedio, 0);
   assert.equal(r3.total.novos, 0);
 
   // sem dados
-  const r4 = await calcularResumo(b, { origem: 'qa' }, T(D3));
+  const r4 = await resumoDe(b, { origem: 'qa' }, T(D3));
   assert.equal(r4.vazio, true);
 }
 
@@ -195,6 +197,26 @@ test('cálculos num Redis de verdade (cliente @upstash/redis)', { skip: !temRedi
   } finally {
     srv.kill();
   }
+});
+
+test('cálculos no Firebase Realtime Database (imitação da API REST)', async () => {
+  const srv = await subirRtdbFalso();
+  try {
+    await verificar(firebase({ url: srv.url, token: 'owner' }));
+    const d = srv.dados();
+    assert.ok(d.g.v['pd:pplaya01'], 'pd fica nas chaves globais');
+    assert.ok(d.d['2026-12-01'].zg, 'tempo de play como zset "só aumenta"');
+  } finally {
+    srv.fechar();
+  }
+});
+
+test('cálculos no emulador do Firebase', { skip: !process.env.FIREBASE_EMU_URL && 'FIREBASE_EMU_URL não definido' }, async () => {
+  const url = process.env.FIREBASE_EMU_URL;
+  const ns = new URL(url).searchParams.get('ns');
+  const b = firebase({ url, token: 'owner' });
+  await fetch(`${new URL(url).origin}/.json?ns=${ns}&access_token=owner`, { method: 'DELETE' });
+  await verificar(b);
 });
 
 // Antes de 10/12/2026 o servidor não gravava o conjunto de jogadores por dificuldade (mjd/mokd),
