@@ -47,6 +47,7 @@
   dl.defs dt { font-weight: 650; } dl.defs dd { margin: 0; color: var(--suave); }
   #entrar { max-width: 380px; margin: 60px auto; }
   @media (max-width: 600px) { .sair { margin-left: 0; } .numeros b { font-size: 23px; } dl.defs { grid-template-columns: 1fr; } }
+  [hidden] { display: none !important; }
 </style>
 </head>
 <body>
@@ -86,7 +87,7 @@
           <option value="cel">Celular</option>
           <option value="tab">Tablet</option>
         </select></label>
-        <label title="Só as plays que começaram depois que o marcador entrou no ar (tudo do zero)"><input type="checkbox" id="marco"> Só desde o marcador</label>
+        <label id="marcoRotulo" title="Só as plays que começaram depois que o marcador entrou no ar (tudo do zero)"><input type="checkbox" id="marco"> Só desde o marcador</label>
         <button class="chip" id="atualizar">Atualizar</button>
       </div>
       <p class="mostrando" id="mostrando"></p>
@@ -109,20 +110,20 @@
       <div class="rolar"><table id="funil"></table></div>
     </div>
 
-    <div class="cartao">
+    <div class="cartao so-completo">
       <h2>Começo do jogo e prólogo</h2>
       <p class="dica">Jogadores distintos no período em cada passo, do fim do carregamento até vencer o prólogo. Mostra onde os jogadores novos desistem. Passos do prólogo contam só quem estava no prólogo. Dados a partir da versão com esta medição.</p>
       <div class="rolar"><table id="comeco"></table></div>
     </div>
 
-    <div class="cartao">
+    <div class="cartao so-completo">
       <h2>Desempenho (FPS em voo)</h2>
       <p class="dica">FPS mediano dos primeiros 15 s de voo de cada play, cruzado com o prólogo. Se quem joga abaixo de 20 FPS vence bem menos o prólogo, o problema é desempenho.</p>
       <div class="rolar"><table id="desempenho"></table></div>
       <p class="dica" id="niveis"></p>
     </div>
 
-    <div class="cartao">
+    <div class="cartao so-completo">
       <h2>Missões</h2>
       <p class="dica">Cada tentativa: começou → terminou com vitória, falha (objetivo perdido), morte (morreu e saiu ou recomeçou) ou abandono (saiu da missão vivo, ou fechou o jogo). Jogadores distintos no período.</p>
       <div class="rolar"><table id="missoes"></table></div>
@@ -139,7 +140,7 @@
       <div class="rolar"><table id="porDia"></table></div>
     </div>
 
-    <details class="cartao">
+    <details class="cartao so-completo">
       <summary>Erros de JavaScript</summary>
       <div id="erros"></div>
     </details>
@@ -236,8 +237,12 @@ function desenhar(r) {
     : ' · <b>marcador: nenhuma play gravada ainda</b>';
   $('mostrando').innerHTML = `Mostrando <b>${per}</b> (UTC) · <b>${esc(nomeOrigem)}</b> · <b>${esc(nomeDisp)}</b>${txtMarco}`;
 
+  // modo econômico: o servidor só grava Playtime, conversão, funil de tempo, carga e crashes
+  for (const el of document.querySelectorAll('.so-completo')) el.hidden = !!r.economico;
+  $('marcoRotulo').hidden = !!r.economico && !r.marco;
   const av = [];
-  if (!r.configurado) av.push('<p class="erro">Banco não conectado: os números ficam só na memória do servidor e somem. Conecte o Upstash (veja o LEIA-ME).</p>');
+  if (r.economico) av.push('<p class="nota">Modo econômico (plano gratuito do Upstash): o painel mostra só Playtime, conversão, funil de tempo, carregamento e crashes. Missões, prólogo, FPS e erros não estão sendo gravados.</p>');
+  if (!r.configurado) av.push('<p class="erro">Banco não conectado: os números ficam só na memória do servidor e somem. Conecte o Firebase (veja o LEIA-ME).</p>');
   if (r.periodo.ate === r.periodo.hoje) av.push('<p class="nota">O dia de hoje ainda está em andamento: os números dele vão mudar.</p>');
   $('avisos').innerHTML = av.join('');
 

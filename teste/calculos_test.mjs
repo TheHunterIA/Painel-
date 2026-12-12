@@ -7,8 +7,13 @@ import { spawn, spawnSync } from 'node:child_process';
 import { Redis } from '@upstash/redis';
 import { memoria } from '../lib/banco.js';
 import { gravarEvento, MARCO_DIA } from '../lib/eventos.js';
-import { calcularResumo, somaDias } from '../lib/resumo.js';
+import { calcularResumo, resumoDe, somaDias } from '../lib/resumo.js';
+import { firebase } from '../lib/firebase.js';
+import { subirRtdbFalso } from './rtdb-falso.mjs';
 import { subirShim } from './redis-shim.mjs';
+
+// Os testes de cálculo usam o modo completo (com missões, passos e FPS); o econômico tem teste próprio.
+process.env.PAINEL_COMPLETO = '1';
 
 const T = (iso) => Date.parse(iso);
 const D1 = '2026-12-01T12:00:00Z', D2 = '2026-12-02T12:00:00Z', D3 = '2026-12-03T12:00:00Z';
@@ -85,7 +90,7 @@ async function verificar(b) {
   await popular(b);
 
   // ---------------------------------------------------------------- só CrazyGames, dia 1
-  const r = await calcularResumo(b, { de: '2026-12-01', ate: '2026-12-01', origem: 'cg' }, T(D3));
+  const r = await resumoDe(b, { de: '2026-12-01', ate: '2026-12-01', origem: 'cg' }, T(D3));
   const d = r.dias[0];
   assert.equal(d.plays, 3, 'plays carregadas (A1, A4, B2)');
   assert.equal(d.aberturas, 5, 'aberturas (A1, A4, A6, A7, B2)');
@@ -140,7 +145,7 @@ async function verificar(b) {
   assert.equal(r.desempenho.semGpu, 1);
 
   // ---------------------------------------------------------------- todos, dias 1 e 2
-  const r2 = await calcularResumo(b, { de: '2026-12-01', ate: '2026-12-02', origem: 'todos' }, T(D3));
+  const r2 = await resumoDe(b, { de: '2026-12-01', ate: '2026-12-02', origem: 'todos' }, T(D3));
   assert.equal(r2.total.jogadores, 3, 'A, B e C (distintos no período)');
   assert.equal(r2.total.novos, 2, 'C já jogava antes');
   assert.equal(r2.total.plays, 5);
@@ -156,20 +161,20 @@ async function verificar(b) {
   assert.deepEqual(r2.total.d1, { coorte: 2, voltaram: 1, taxa: 0.5 }, 'o dia 2 ainda não tem D1 completo');
 
   // só CrazyGames nos dias 1 e 2: todos começaram na janela, mas A voltou no dia 2 => 50% (nunca 0%)
-  const rCg2 = await calcularResumo(b, { de: '2026-12-01', ate: '2026-12-02', origem: 'cg' }, T(D3));
+  const rCg2 = await resumoDe(b, { de: '2026-12-01', ate: '2026-12-02', origem: 'cg' }, T(D3));
   assert.equal(rCg2.total.jogadores, 2);
   assert.equal(rCg2.total.novos, 2);
   assert.equal(rCg2.total.voltaram, 1);
   assert.equal(rCg2.total.voltaramPct, 0.5);
 
   // ---------------------------------------------------------------- fora da CrazyGames
-  const r3 = await calcularResumo(b, { de: '2026-12-01', ate: '2026-12-02', origem: 'fora' }, T(D3));
+  const r3 = await resumoDe(b, { de: '2026-12-01', ate: '2026-12-02', origem: 'fora' }, T(D3));
   assert.equal(r3.total.jogadores, 1);
   assert.equal(r3.total.tempoMedio, 0);
   assert.equal(r3.total.novos, 0);
 
   // sem dados
-  const r4 = await calcularResumo(b, { origem: 'qa' }, T(D3));
+  const r4 = await resumoDe(b, { origem: 'qa' }, T(D3));
   assert.equal(r4.vazio, true);
 }
 
@@ -192,6 +197,26 @@ test('cálculos num Redis de verdade (cliente @upstash/redis)', { skip: !temRedi
   } finally {
     srv.kill();
   }
+});
+
+test('cálculos no Firebase Realtime Database (imitação da API REST)', async () => {
+  const srv = await subirRtdbFalso();
+  try {
+    await verificar(firebase({ url: srv.url, token: 'owner' }));
+    const d = srv.dados();
+    assert.ok(d.g.v['pd:pplaya01'], 'pd fica nas chaves globais');
+    assert.ok(d.d['2026-12-01'].zg, 'tempo de play como zset "só aumenta"');
+  } finally {
+    srv.fechar();
+  }
+});
+
+test('cálculos no emulador do Firebase', { skip: !process.env.FIREBASE_EMU_URL && 'FIREBASE_EMU_URL não definido' }, async () => {
+  const url = process.env.FIREBASE_EMU_URL;
+  const ns = new URL(url).searchParams.get('ns');
+  const b = firebase({ url, token: 'owner' });
+  await fetch(`${new URL(url).origin}/.json?ns=${ns}&access_token=owner`, { method: 'DELETE' });
+  await verificar(b);
 });
 
 // Antes de 10/12/2026 o servidor não gravava o conjunto de jogadores por dificuldade (mjd/mokd),
@@ -255,4 +280,43 @@ test('marcador conta do zero só no dia dele e não duplica a visão normal', as
   const vazio = await calcularResumo(memoria(), { marco: '1' }, T(M3));
   assert.equal(vazio.vazio, true);
   assert.equal(vazio.marcoIni, null);
+});
+
+// Modo econômico: só Playtime, conversão, funil de tempo, carga e crashes; o resto não gasta comando.
+test('modo econômico grava só o essencial e com poucos comandos', async () => {
+  process.env.PAINEL_COMPLETO = '0';
+  try {
+    const b = memoria();
+    let cmds = 0;
+    const conta = (alvo) => new Proxy(alvo, { get: (o, nome) => (typeof o[nome] === 'function'
+      ? (...a) => { if (nome !== 'pipeline' && nome !== 'exec') cmds++; const r = o[nome](...a); return nome === 'pipeline' ? conta(r) : r; }
+      : o[nome]) });
+    const bc = conta(b);
+    const g = (d) => gravarEvento(bc, d, T(D1));
+    const pro = { m: 'prologo', t: 'STRAGGLER', df: 'STANDARD' };
+    // uma play típica de ~6 min, com tudo o que o jogo manda
+    await g(ev(A, 'cg', 'pplaya01', 'abriu'));
+    await g(ev(A, 'cg', 'pplaya01', 'carregou', { ms: 3000 }));
+    for (const s of [30, 60, 180, 300, 360]) await g(ev(A, 'cg', 'pplaya01', 'tempo', { s }));
+    assert.equal(await g(ev(A, 'cg', 'pplaya01', 'missao', { k: 'ini', ...pro })), true);
+    await g(ev(A, 'cg', 'pplaya01', 'missao', { k: 'fim', ...pro, r: 'ok', s: 80, mo: 0 }));
+    for (const n of ['menu', 'decolagem', 'emvoo', 'voo']) await g(ev(A, 'cg', 'pplaya01', 'passo', { n }));
+    await g(ev(A, 'cg', 'pplaya01', 'perf', { fb: 'f60', q: 'LOW' }));
+    await g(ev(A, 'cg', 'pplaya01', 'erro', { m: 'x' }));
+    assert.ok(cmds <= 40, `uma play de 6 min gastou ${cmds} comandos`);
+    // nada de missão/passo/FPS/erro no banco
+    assert.equal(await b.hgetall('cg.pc:mi:2026-12-01'), null);
+    assert.deepEqual(await b.smembers('cg.pc:ps:2026-12-01:menu'), []);
+    assert.deepEqual(await b.smembers('msegs'), [], 'marcador desligado no econômico');
+
+    const r = await calcularResumo(b, { de: '2026-12-01', ate: '2026-12-01', origem: 'cg' }, T(D2));
+    assert.equal(r.economico, true);
+    assert.equal(r.total.plays, 1);
+    assert.equal(r.total.tempoMedio, 360);
+    assert.equal(r.total.conversao, 1);
+    assert.equal(r.comeco, null);
+    assert.deepEqual(r.missoes, []);
+  } finally {
+    process.env.PAINEL_COMPLETO = '1';
+  }
 });

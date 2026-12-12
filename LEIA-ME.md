@@ -16,7 +16,8 @@ acontece no jogo.
 | `api/resumo.js` | Entrega os números ao painel (`GET /api/resumo`), só com a senha |
 | `lib/eventos.js` | Valida e grava cada evento |
 | `lib/resumo.js` | Calcula as métricas |
-| `lib/banco.js` | Conexão com o banco (Upstash Redis) |
+| `lib/banco.js` | Escolhe o banco: Firebase, Upstash ou memória |
+| `lib/firebase.js` | Firebase Realtime Database pela API REST |
 | `public/index.html` | O painel (abre na raiz do site) |
 | `teste/` | Testes dos cálculos com dados conhecidos |
 | `dev.mjs` | Servidor local para testar sem o Vercel |
@@ -37,6 +38,28 @@ No jogo, o código que envia os eventos é `src/platform/telemetry/telemetry.ts`
 5. Abra o endereço do painel (ex.: `https://red-leader-painel.vercel.app`) e entre com a senha.
 
 Sem o banco conectado o painel mostra um aviso vermelho: os números ficam só na memória e somem.
+
+### Banco no Firebase (grátis, sem limite de operações) — recomendado
+
+O Upstash grátis para em 500 mil comandos por mês (com o volume da CrazyGames, estoura em ~1 semana).
+O **Realtime Database** do Firebase, no plano grátis (Spark), não conta operações: os limites são
+1 GB guardado e 10 GB/mês baixados (cada play guarda ~0,4 KB). Se as variáveis do Firebase
+existirem, o painel usa o Firebase e ignora o Upstash, e grava tudo (sem modo econômico).
+
+1. Em <https://console.firebase.google.com>: *Criar projeto* (pode desligar o Google Analytics).
+   Fica no plano **Spark** (grátis, não pede cartão).
+2. *Criação → Realtime Database → Criar banco de dados*, escolha o local e **modo bloqueado**
+   (as regras ficam fechadas; o painel entra com a conta de serviço, que ignora as regras).
+3. Copie o endereço do banco, ex.: `https://<projeto>-default-rtdb.firebaseio.com`
+   (ou `...firebasedatabase.app`).
+4. *Configurações do projeto (engrenagem) → Contas de serviço → Gerar nova chave privada*. Baixa um
+   arquivo `.json`.
+5. No Vercel, projeto do painel → *Settings → Environment Variables*:
+   - `FIREBASE_DB_URL` = o endereço do passo 3
+   - `FIREBASE_SERVICE_ACCOUNT` = o conteúdo inteiro do arquivo `.json` (pode colar como está)
+6. *Deployments → Redeploy*.
+
+As variáveis do Upstash podem ficar ou sair; com o Firebase configurado elas não são usadas.
 
 ## Ligar o jogo ao painel
 
@@ -106,15 +129,21 @@ cd painel && npm install && npm test
 
 Os testes gravam eventos conhecidos (incluindo eventos fora de ordem, play que atravessa a
 meia-noite, recarga, jogador antigo e lixo) e conferem cada número. Rodam no banco em memória e,
-se houver `redis-server` instalado, também num Redis de verdade usando o cliente do Upstash.
+se houver `redis-server` instalado, também num Redis de verdade usando o cliente do Upstash, e
+numa imitação da API REST do Firebase. Com o emulador do Firebase rodando
+(`firebase emulators:start --only database`), `FIREBASE_EMU_URL="http://127.0.0.1:9000/?ns=demo-painel" npm test`
+roda o mesmo teste nele.
 
 Para ver o painel localmente: `npm run dev` (porta 3030, senha `teste`) e, em outro terminal,
 o jogo com `VITE_PAINEL_URL=http://localhost:3030 npm run dev`.
 
 ## Limites
 
-- O plano grátis do Upstash comporta o volume do Basic Launch com folga: cada play gera poucos
-  eventos (abertura, carregamento, o tempo a cada minuto e as missões).
+- Firebase grátis: 1 GB guardado e 10 GB/mês baixados. Abrir o painel baixa os dias do período
+  (≈0,4 KB por play por dia, mais os 7 dias seguintes para a retenção); dias fechados ficam em
+  cache enquanto a função está quente.
+- Upstash grátis: 500 mil comandos/mês. Com ele o painel fica em modo econômico (só Playtime,
+  conversão, carga e crashes); `PAINEL_COMPLETO=1` grava tudo (plano pago).
 - O endereço de envio é público (qualquer um pode mandar eventos). Tudo é validado, mas números
   muito estranhos podem ser alguém enviando lixo.
 - Se o jogador fechar o navegador de forma brusca (sem o evento de saída), perde-se no máximo o
