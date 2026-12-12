@@ -86,6 +86,7 @@
           <option value="cel">Celular</option>
           <option value="tab">Tablet</option>
         </select></label>
+        <label title="Só as plays que começaram depois que o marcador entrou no ar (tudo do zero)"><input type="checkbox" id="marco"> Só desde o marcador</label>
         <button class="chip" id="atualizar">Atualizar</button>
       </div>
       <p class="mostrando" id="mostrando"></p>
@@ -207,6 +208,7 @@ function marcarAtalho() {
 
 async function carregar() {
   const q = new URLSearchParams({ de: $('de').value, ate: $('ate').value, origem: $('origem').value, disp: $('disp').value });
+  if ($('marco').checked) q.set('marco', '1');
   try { sessionStorage.setItem('painelFiltro', q.toString()); } catch {}
   marcarAtalho();
   $('mostrando').textContent = 'Carregando…';
@@ -228,7 +230,11 @@ function desenhar(r) {
   const nomeOrigem = { cg: 'CrazyGames', fora: 'fora da CrazyGames', todos: 'todas as origens (sem QA)', qa: 'QA Tool' }[r.origem];
   const nomeDisp = { todos: 'todos os aparelhos', pc: 'desktop', cel: 'celular', tab: 'tablet' }[r.disp];
   const per = r.periodo.de === r.periodo.ate ? dataCurta(r.periodo.de) : `${dataCurta(r.periodo.de)} a ${dataCurta(r.periodo.ate)}`;
-  $('mostrando').innerHTML = `Mostrando <b>${per}</b> (UTC) · <b>${esc(nomeOrigem)}</b> · <b>${esc(nomeDisp)}</b>`;
+  const hora = (t) => new Date(t).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+  const txtMarco = !r.marco ? '' : r.marcoIni
+    ? ` · <b>só plays desde o marcador (${esc(hora(r.marcoIni))}, horário deste computador)</b>`
+    : ' · <b>marcador: nenhuma play gravada ainda</b>';
+  $('mostrando').innerHTML = `Mostrando <b>${per}</b> (UTC) · <b>${esc(nomeOrigem)}</b> · <b>${esc(nomeDisp)}</b>${txtMarco}`;
 
   const av = [];
   if (!r.configurado) av.push('<p class="erro">Banco não conectado: os números ficam só na memória do servidor e somem. Conecte o Upstash (veja o LEIA-ME).</p>');
@@ -395,6 +401,7 @@ function iniciar() {
   $('de').value = q?.get('de') || de; $('ate').value = q?.get('ate') || ate;
   if (q?.get('origem')) $('origem').value = q.get('origem');
   if (q?.get('disp')) $('disp').value = q.get('disp');
+  $('marco').checked = q?.get('marco') === '1';
   let desde = '';
   try { desde = localStorage.getItem('painelBLDesde') || ''; } catch {}
   $('blDesde').value = desde || BL.desdePadrao;
@@ -412,7 +419,7 @@ $('entrar').addEventListener('submit', (e) => {
 $('sair').addEventListener('click', () => sair());
 $('atualizar').addEventListener('click', () => { carregar(); carregarBL(); });
 $('blDesde').addEventListener('change', carregarBL);
-for (const id of ['de', 'ate', 'origem', 'disp']) $(id).addEventListener('change', carregar);
+for (const id of ['de', 'ate', 'origem', 'disp', 'marco']) $(id).addEventListener('change', carregar);
 for (const b of document.querySelectorAll('#atalhos .chip')) b.addEventListener('click', () => { const [de, ate] = atalho(b.dataset.a); $('de').value = de; $('ate').value = ate; carregar(); });
 
 if (senha) iniciar(); else sair();

@@ -219,3 +219,37 @@ test('jogadores da missão em período que cruza dias sem o conjunto por dificul
   assert.equal(linha.comecou, 3);
   assert.deepEqual(linha.jogadores, { comecaram: 3, venceram: 2 });
 });
+
+// Marcador: só conta plays criadas depois que ele entrou no ar; a visão normal continua igual.
+test('marcador conta do zero e não duplica a visão normal', async () => {
+  const b = memoria();
+  const g = (d, t) => gravarEvento(b, d, T(t));
+  // play "antiga": criada antes do marcador (pd sem o 4º campo), continua mandando eventos depois
+  await b.set('pd:pplayc01', `2026-12-01|cg.pc|${C}`);
+  await b.sadd('segs', 'cg.pc');
+  await b.sadd('cg.pc:plays:2026-12-01', 'pplayc01');
+  await b.sadd('cg.pc:pl:2026-12-01', C);
+  await g(ev(C, 'cg', 'pplayc01', 'carregou', { ms: 2000 }), D1);
+  await g(ev(C, 'cg', 'pplayc01', 'tempo', { s: 400 }), D1);
+  // plays novas
+  await g(ev(A, 'cg', 'pplaya01', 'abriu'), D1);
+  await g(ev(A, 'cg', 'pplaya01', 'carregou', { ms: 3000 }), D1);
+  await g(ev(A, 'cg', 'pplaya01', 'tempo', { s: 90 }), D1);
+  await g(ev(B, 'cg', 'pplayb01', 'carregou', { ms: 3000 }), D2);
+  await g(ev(B, 'cg', 'pplayb01', 'tempo', { s: 30 }), D2);
+
+  const normal = await calcularResumo(b, { de: '2026-12-01', ate: '2026-12-02', origem: 'cg' }, T(D3));
+  assert.deepEqual(normal.segs, ['cg.pc']);
+  assert.equal(normal.total.jogadores, 3);
+
+  const m = await calcularResumo(b, { de: '2026-11-20', ate: '2026-12-02', origem: 'cg', marco: '1' }, T(D3));
+  assert.equal(m.marco, true);
+  assert.equal(m.marcoIni, T(D1));
+  assert.equal(m.periodo.de, '2026-12-01', 'o período começa no dia do marcador');
+  assert.deepEqual(m.segs, ['m1~cg.pc']);
+  assert.equal(m.total.jogadores, 2, 'a play antiga de C fica fora do marcador');
+
+  const vazio = await calcularResumo(memoria(), { marco: '1' }, T(D3));
+  assert.equal(vazio.vazio, true);
+  assert.equal(vazio.marcoIni, null);
+});
