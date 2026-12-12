@@ -1,4 +1,5 @@
-// Números do painel (protegido pela senha da variável PAINEL_SENHA, enviada no cabeçalho x-senha).
+// Números do painel (protegido pela senha da variável PAINEL_SENHA, enviada no cabeçalho x-senha
+// ou em Authorization: Bearer <senha>, para ferramentas que só sabem mandar esse formato).
 // ?de=AAAA-MM-DD&ate=AAAA-MM-DD (UTC, até 92 dias), ?origem=cg|fora|qa|todos, ?disp=pc|cel|tab|todos, ?marco=1 (só plays desde o marcador)
 import { banco, configurado, nomeBanco } from '../lib/banco.js';
 import { resumoDe } from '../lib/resumo.js';
@@ -15,7 +16,8 @@ export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   const senha = limpar(process.env.PAINEL_SENHA);
   if (!senha) return res.status(500).json({ erro: 'Defina a variável PAINEL_SENHA no Vercel e publique de novo (Redeploy).' });
-  let enviada = String(req.headers['x-senha'] || '');
+  const bearer = /^Bearer\s+(.+)$/i.exec(String(req.headers.authorization || ''));
+  let enviada = String(req.headers['x-senha'] || (bearer ? bearer[1] : ''));
   try { enviada = decodeURIComponent(enviada); } catch { /* senha antiga sem codificação */ }
   if (limpar(enviada) !== senha) return res.status(401).json({ erro: 'Senha incorreta.' });
   try {
