@@ -6,6 +6,11 @@ import { calcularResumo } from '../lib/resumo.js';
 // Ignora espaços, quebras de linha e aspas em volta (comuns ao colar o valor no Vercel)
 const limpar = (s) => String(s ?? '').trim().replace(/^(['"])(.*)\1$/s, '$2').trim();
 
+// Mesma consulta em menos de 60 s (vários cliques em Atualizar, a seção Basic Launch): reaproveita a
+// resposta enquanto a função continua quente, em vez de gastar centenas de comandos no banco de novo.
+const CACHE_MS = 60 * 1000;
+const cache = new Map();
+
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   const senha = limpar(process.env.PAINEL_SENHA);
@@ -14,8 +19,14 @@ export default async function handler(req, res) {
   try { enviada = decodeURIComponent(enviada); } catch { /* senha antiga sem codificação */ }
   if (limpar(enviada) !== senha) return res.status(401).json({ erro: 'Senha incorreta.' });
   try {
-    const r = await calcularResumo(banco, req.query || {});
-    return res.status(200).json({ configurado, ...r });
+    const q = req.query || {};
+    const chave = JSON.stringify([q.de, q.ate, q.origem, q.disp, q.marco]);
+    const c = cache.get(chave);
+    if (c && Date.now() - c.t < CACHE_MS) return res.status(200).json(c.r);
+    const r = { configurado, ...(await calcularResumo(banco, q)) };
+    if (cache.size > 50) cache.clear();
+    cache.set(chave, { t: Date.now(), r });
+    return res.status(200).json(r);
   } catch (err) {
     console.error('resumo', err);
     return res.status(500).json({ erro: 'Falha ao ler o banco: ' + (err && err.message) });

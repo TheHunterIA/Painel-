@@ -10,6 +10,9 @@ import { gravarEvento, MARCO_DIA } from '../lib/eventos.js';
 import { calcularResumo, somaDias } from '../lib/resumo.js';
 import { subirShim } from './redis-shim.mjs';
 
+// Os testes de cálculo usam o modo completo (com missões, passos e FPS); o econômico tem teste próprio.
+process.env.PAINEL_COMPLETO = '1';
+
 const T = (iso) => Date.parse(iso);
 const D1 = '2026-12-01T12:00:00Z', D2 = '2026-12-02T12:00:00Z', D3 = '2026-12-03T12:00:00Z';
 // jogadores: A e B novos na CrazyGames (pc); C já jogava (antigo), fora da CrazyGames
@@ -255,4 +258,43 @@ test('marcador conta do zero só no dia dele e não duplica a visão normal', as
   const vazio = await calcularResumo(memoria(), { marco: '1' }, T(M3));
   assert.equal(vazio.vazio, true);
   assert.equal(vazio.marcoIni, null);
+});
+
+// Modo econômico: só Playtime, conversão, funil de tempo, carga e crashes; o resto não gasta comando.
+test('modo econômico grava só o essencial e com poucos comandos', async () => {
+  process.env.PAINEL_COMPLETO = '0';
+  try {
+    const b = memoria();
+    let cmds = 0;
+    const conta = (alvo) => new Proxy(alvo, { get: (o, nome) => (typeof o[nome] === 'function'
+      ? (...a) => { if (nome !== 'pipeline' && nome !== 'exec') cmds++; const r = o[nome](...a); return nome === 'pipeline' ? conta(r) : r; }
+      : o[nome]) });
+    const bc = conta(b);
+    const g = (d) => gravarEvento(bc, d, T(D1));
+    const pro = { m: 'prologo', t: 'STRAGGLER', df: 'STANDARD' };
+    // uma play típica de ~6 min, com tudo o que o jogo manda
+    await g(ev(A, 'cg', 'pplaya01', 'abriu'));
+    await g(ev(A, 'cg', 'pplaya01', 'carregou', { ms: 3000 }));
+    for (const s of [30, 60, 180, 300, 360]) await g(ev(A, 'cg', 'pplaya01', 'tempo', { s }));
+    assert.equal(await g(ev(A, 'cg', 'pplaya01', 'missao', { k: 'ini', ...pro })), true);
+    await g(ev(A, 'cg', 'pplaya01', 'missao', { k: 'fim', ...pro, r: 'ok', s: 80, mo: 0 }));
+    for (const n of ['menu', 'decolagem', 'emvoo', 'voo']) await g(ev(A, 'cg', 'pplaya01', 'passo', { n }));
+    await g(ev(A, 'cg', 'pplaya01', 'perf', { fb: 'f60', q: 'LOW' }));
+    await g(ev(A, 'cg', 'pplaya01', 'erro', { m: 'x' }));
+    assert.ok(cmds <= 40, `uma play de 6 min gastou ${cmds} comandos`);
+    // nada de missão/passo/FPS/erro no banco
+    assert.equal(await b.hgetall('cg.pc:mi:2026-12-01'), null);
+    assert.deepEqual(await b.smembers('cg.pc:ps:2026-12-01:menu'), []);
+    assert.deepEqual(await b.smembers('msegs'), [], 'marcador desligado no econômico');
+
+    const r = await calcularResumo(b, { de: '2026-12-01', ate: '2026-12-01', origem: 'cg' }, T(D2));
+    assert.equal(r.economico, true);
+    assert.equal(r.total.plays, 1);
+    assert.equal(r.total.tempoMedio, 360);
+    assert.equal(r.total.conversao, 1);
+    assert.equal(r.comeco, null);
+    assert.deepEqual(r.missoes, []);
+  } finally {
+    process.env.PAINEL_COMPLETO = '1';
+  }
 });
