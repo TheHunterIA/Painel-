@@ -52,7 +52,7 @@
 </head>
 <body>
 <main>
-  <h1>Red Leader: Battle of Britain — painel</h1>
+  <h1 id="tituloPainel">Red Leader: Battle of Britain — painel</h1>
   <p class="sub">Métricas calculadas como no Developer Portal da CrazyGames, a partir de eventos anônimos enviados pelo jogo.</p>
 
   <form id="entrar" class="cartao" hidden>
@@ -63,6 +63,10 @@
   </form>
 
   <div id="conteudo" hidden>
+    <nav class="linha" aria-label="Jogo" id="abasJogos">
+      <button class="chip on" data-jogo="red-leader" aria-pressed="true">Red Leader</button>
+      <button class="chip" data-jogo="five-dawns" aria-pressed="false">Five Dawns</button>
+    </nav>
     <div class="filtros">
       <div class="linha" id="atalhos">
         <button class="chip" data-a="hoje">Hoje</button>
@@ -108,6 +112,11 @@
       <h2>Funil de gameplay</h2>
       <p class="dica">Jogadores distintos no período que chegaram a cada passo (como o "Gameplay funnel" da CrazyGames). O 1º passo da CrazyGames, "Game visited", acontece antes do jogo carregar e não chega aqui.</p>
       <div class="rolar"><table id="funil"></table></div>
+    </div>
+
+    <div class="cartao" id="fiveFunilCartao" hidden>
+      <h2>Primeiras ações</h2>
+      <div class="rolar"><table id="fiveFunil"></table></div>
     </div>
 
     <div class="cartao so-completo">
@@ -208,27 +217,51 @@ function marcarAtalho() {
   }
 }
 
+let jogo = 'red-leader';
+let consulta = 0;
+
+function selecionarJogo(selecionado) {
+  jogo = selecionado;
+  const five = jogo === 'five-dawns';
+  $('tituloPainel').textContent = five ? 'Five Dawns — painel' : 'Red Leader: Battle of Britain — painel';
+  $('blCartao').hidden = five;
+  $('fiveFunilCartao').hidden = !five;
+  $('marcoRotulo').hidden = five;
+  for (const b of document.querySelectorAll('[data-jogo]')) {
+    const ativo = b.dataset.jogo === jogo;
+    b.classList.toggle('on', ativo);
+    b.setAttribute('aria-pressed', String(ativo));
+  }
+  for (const id of ['avisos', 'cartoes', 'funil', 'fiveFunil', 'comeco', 'desempenho', 'niveis', 'origens', 'missoes', 'porDia', 'grafico', 'erros']) $(id).replaceChildren();
+  for (const el of document.querySelectorAll('.so-completo')) el.hidden = five;
+}
+
 async function carregar() {
+  const pedido = ++consulta;
   const q = new URLSearchParams({ de: $('de').value, ate: $('ate').value, origem: $('origem').value, disp: $('disp').value });
-  if ($('marco').checked) q.set('marco', '1');
+  q.set('jogo', jogo);
+  if (jogo === 'red-leader' && $('marco').checked) q.set('marco', '1');
   try { sessionStorage.setItem('painelFiltro', q.toString()); } catch {}
   marcarAtalho();
   $('mostrando').textContent = 'Carregando…';
   let r;
   try {
     const resp = await fetch('/api/resumo?' + q, { headers: { 'x-senha': encodeURIComponent(senha.trim()) } });
+    if (pedido !== consulta) return;
     if (resp.status === 401) { sair('Senha incorreta.'); return; }
     r = await resp.json();
     if (!resp.ok) throw new Error(r.erro || resp.status);
   } catch (e) {
+    if (pedido !== consulta) return;
     $('mostrando').textContent = '';
     $('avisos').innerHTML = `<p class="erro">Não foi possível ler os dados: ${esc(e.message)}</p>`;
     return;
   }
-  desenhar(r);
+  if (pedido === consulta) desenhar(r);
 }
 
 function desenhar(r) {
+  const five = jogo === 'five-dawns';
   const nomeOrigem = { cg: 'CrazyGames', fora: 'fora da CrazyGames', todos: 'todas as origens (sem QA)', qa: 'QA Tool' }[r.origem];
   const nomeDisp = { todos: 'todos os aparelhos', pc: 'desktop', cel: 'celular', tab: 'tablet' }[r.disp];
   const per = r.periodo.de === r.periodo.ate ? dataCurta(r.periodo.de) : `${dataCurta(r.periodo.de)} a ${dataCurta(r.periodo.ate)}`;
@@ -239,33 +272,39 @@ function desenhar(r) {
   $('mostrando').innerHTML = `Mostrando <b>${per}</b> (UTC) · <b>${esc(nomeOrigem)}</b> · <b>${esc(nomeDisp)}</b>${txtMarco}`;
 
   // modo econômico: o servidor só grava Playtime, conversão, funil de tempo, carga e crashes
-  for (const el of document.querySelectorAll('.so-completo')) el.hidden = !!r.economico;
-  $('marcoRotulo').hidden = !!r.economico && !r.marco;
+  for (const el of document.querySelectorAll('.so-completo')) el.hidden = five || !!r.economico;
+  $('marcoRotulo').hidden = five || (!!r.economico && !r.marco);
   const av = [];
-  if (r.economico) av.push('<p class="nota">Modo econômico (plano gratuito do Upstash): o painel mostra só Playtime, conversão, funil de tempo, carregamento e crashes. Missões, prólogo, FPS e erros não estão sendo gravados.</p>');
+  if (r.economico && !five) av.push('<p class="nota">Modo econômico (plano gratuito do Upstash): o painel mostra só Playtime, conversão, funil de tempo, carregamento e crashes. Missões, prólogo, FPS e erros não estão sendo gravados.</p>');
   if (!r.configurado) av.push('<p class="erro">Banco não conectado: os números ficam só na memória do servidor e somem. Conecte o Firebase (veja o LEIA-ME).</p>');
   if (r.periodo.ate === r.periodo.hoje) av.push('<p class="nota">O dia de hoje ainda está em andamento: os números dele vão mudar.</p>');
   $('avisos').innerHTML = av.join('');
 
   if (r.vazio) {
     $('cartoes').innerHTML = '<div class="cartao">Nenhum dado para este filtro ainda.</div>';
-    for (const id of ['funil', 'comeco', 'desempenho', 'niveis', 'origens', 'missoes', 'porDia']) $(id).innerHTML = '';
+    for (const id of ['funil', 'fiveFunil', 'comeco', 'desempenho', 'niveis', 'origens', 'missoes', 'porDia']) $(id).innerHTML = '';
     $('grafico').innerHTML = ''; $('erros').innerHTML = '';
     return;
   }
   const t = r.total;
+  if (five) {
+    const p = r.funilFiveDawns || {};
+    const passos = [['Abriram o jogo', t.jogadores], ['Entraram na partida', p.partida], ['Dirigiram o ônibus', p.dirigiu], ['Embarcaram um sobrevivente', p.resgate]];
+    $('fiveFunil').innerHTML = '<tr><th>Passo</th><th>Jogadores</th><th>% das aberturas</th></tr>' +
+      passos.map(([nome, n = 0]) => `<tr><td>${nome}</td><td>${n0(n)}</td><td>${p2(t.jogadores ? n / t.jogadores : null)}</td></tr>`).join('');
+  }
   const cartao = (rot, val, txt, ref) => `<div class="cartao"><span>${rot}</span><b>${val}</b><small>${txt}</small>${ref ? `<div class="ref">${ref}</div>` : ''}</div>`;
   $('cartoes').innerHTML = [
     cartao('Total plays', n0(t.plays), `${n0(t.aberturas)} aberturas (${p2(t.aberturas ? t.plays / t.aberturas : null)} carregaram)`),
     cartao('Total players', n0(t.jogadores), `${n0(t.novos)} novos`),
-    cartao('Avg playtime', dur(t.tempoMedio), `por play · mediana ${dur(t.tempoMediana)}`, `1º Basic Launch: ${BL1.tempo} · bons jogos: 10+ min`),
-    cartao('Gameplay conversion', p2(t.conversao), 'jogadores com 1+ min ÷ jogadores', `1º Basic Launch: ${BL1.conv} · topo: 80%+`),
-    cartao('Retention D1', p2(t.d1.taxa), `${n0(t.d1.voltaram)} de ${n0(t.d1.coorte)} novos`, `1º Basic Launch: ${BL1.d1} · fortes: 10–15%`),
+    cartao('Avg playtime', dur(t.tempoMedio), `por play · mediana ${dur(t.tempoMediana)}`, five ? null : `1º Basic Launch: ${BL1.tempo} · bons jogos: 10+ min`),
+    cartao('Gameplay conversion', p2(t.conversao), 'jogadores com 1+ min ÷ jogadores', five ? null : `1º Basic Launch: ${BL1.conv} · topo: 80%+`),
+    cartao('Retention D1', p2(t.d1.taxa), `${n0(t.d1.voltaram)} de ${n0(t.d1.coorte)} novos`, five ? null : `1º Basic Launch: ${BL1.d1} · fortes: 10–15%`),
     cartao('Retention D7', p2(t.d7.taxa), `${n0(t.d7.voltaram)} de ${n0(t.d7.coorte)} novos`),
     cartao('Returning users %', p2(t.voltaramPct), `${n0(t.voltaram)} de ${n0(t.jogadores)} jogaram após o 1º dia`),
-    cartao('Avg loading time', seg(t.cargaMedia), 'até o evento load da página'),
-    cartao('Load crash rate', p2(t.crashCarga.taxa), `${n0(t.crashCarga.plays)} plays · ${p2(t.crashCarga.jogadoresPct)} dos jogadores`),
-    cartao('Gameplay crash rate', p2(t.crashJogo.taxa), `${n0(t.crashJogo.plays)} plays · ${p2(t.crashJogo.jogadoresPct)} dos jogadores`),
+    cartao('Avg loading time', seg(t.cargaMedia), five ? 'até a tela inicial do jogo' : 'até o evento load da página'),
+    ...(!five ? [cartao('Load crash rate', p2(t.crashCarga.taxa), `${n0(t.crashCarga.plays)} plays · ${p2(t.crashCarga.jogadoresPct)} dos jogadores`),
+    cartao('Gameplay crash rate', p2(t.crashJogo.taxa), `${n0(t.crashJogo.plays)} plays · ${p2(t.crashJogo.jogadoresPct)} dos jogadores`)] : []),
   ].join('');
 
   const topo = t.funil[0].jogadores || 1;
@@ -342,11 +381,11 @@ function desenhar(r) {
   const max = Math.max(1, ...r.dias.map((d) => d.plays));
   $('grafico').innerHTML = r.dias.map((d) => `<div class="dia" title="${dataCurta(d.dia)}: ${d.plays} plays, ${d.jogadores} jogadores"><b>${d.plays || ''}</b><i style="height:${d.plays / max * 120}px"></i>${dataCurta(d.dia)}</div>`).join('');
 
-  $('porDia').innerHTML = '<tr><th>Dia</th><th>Plays</th><th>Jogadores</th><th>Novos</th><th>Voltaram</th><th>Tempo médio</th><th>Conversão</th><th>D1</th><th>D7</th><th>Carregamento</th><th>Crash carga</th><th>Crash jogo</th></tr>' +
+  $('porDia').innerHTML = '<tr><th>Dia</th><th>Plays</th><th>Jogadores</th><th>Novos</th><th>Voltaram</th><th>Tempo médio</th><th>Conversão</th><th>D1</th><th>D7</th><th>Carregamento</th>' + (five ? '' : '<th>Crash carga</th><th>Crash jogo</th>') + '</tr>' +
     [...r.dias].reverse().map((d) => `<tr><td>${dataCurta(d.dia)}</td><td>${n0(d.plays)}</td><td>${n0(d.jogadores)}</td><td>${n0(d.novos)}</td><td>${n0(d.voltaram)}</td>` +
       `<td>${dur(d.tempoMedio)}</td><td>${p2(d.conversao)}</td><td>${d.d1 ? p2(d.d1.taxa) : '—'}</td><td>${d.d7 ? p2(d.d7.taxa) : '—'}</td>` +
-      `<td>${seg(d.cargaMedia)}</td><td>${n0(d.crashCarga)}</td><td>${n0(d.crashJogo)}</td></tr>`).join('') +
-    `<tr class="total"><td>Período</td><td>${n0(t.plays)}</td><td>${n0(t.jogadores)}</td><td>${n0(t.novos)}</td><td>${n0(t.voltaram)} (${p2(t.voltaramPct)})</td><td>${dur(t.tempoMedio)}</td><td>${p2(t.conversao)}</td><td>${p2(t.d1.taxa)}</td><td>${p2(t.d7.taxa)}</td><td>${seg(t.cargaMedia)}</td><td>${n0(t.crashCarga.plays)}</td><td>${n0(t.crashJogo.plays)}</td></tr>`;
+      `<td>${seg(d.cargaMedia)}</td>${five ? '' : `<td>${n0(d.crashCarga)}</td><td>${n0(d.crashJogo)}</td>`}</tr>`).join('') +
+    `<tr class="total"><td>Período</td><td>${n0(t.plays)}</td><td>${n0(t.jogadores)}</td><td>${n0(t.novos)}</td><td>${n0(t.voltaram)} (${p2(t.voltaramPct)})</td><td>${dur(t.tempoMedio)}</td><td>${p2(t.conversao)}</td><td>${p2(t.d1.taxa)}</td><td>${p2(t.d7.taxa)}</td><td>${seg(t.cargaMedia)}</td>${five ? '' : `<td>${n0(t.crashCarga.plays)}</td><td>${n0(t.crashJogo.plays)}</td>`}</tr>`;
 
   const cont = Object.entries(r.errosCont || {}).sort((a, b) => b[1] - a[1]).slice(0, 15);
   $('erros').innerHTML = (cont.length ? '<table><tr><th>Mensagem</th><th>Vezes</th></tr>' + cont.map(([m, n]) => `<tr><td style="white-space:normal">${esc(m)}</td><td>${n0(n)}</td></tr>`).join('') + '</table>' : '<p class="dica">Nenhum erro no período.</p>') +
@@ -361,6 +400,7 @@ async function buscarResumo(params) {
 }
 
 async function carregarBL() {
+  if (jogo !== 'red-leader') return;
   const desde = $('blDesde').value || BL.desdePadrao;
   try { localStorage.setItem('painelBLDesde', desde); } catch {}
   $('blTabela').innerHTML = '<tr><td>Carregando…</td></tr>';
@@ -427,6 +467,7 @@ function iniciar() {
   try { desde = localStorage.getItem('painelBLDesde') || ''; } catch {}
   $('blDesde').value = desde || BL.desdePadrao;
   $('entrar').hidden = true; $('conteudo').hidden = false;
+  selecionarJogo(q?.get('jogo') === 'five-dawns' ? 'five-dawns' : 'red-leader');
   carregar();
   carregarBL();
 }
@@ -442,6 +483,16 @@ $('atualizar').addEventListener('click', () => { carregar(); carregarBL(); });
 $('blDesde').addEventListener('change', carregarBL);
 for (const id of ['de', 'ate', 'origem', 'disp', 'marco']) $(id).addEventListener('change', carregar);
 for (const b of document.querySelectorAll('#atalhos .chip')) b.addEventListener('click', () => { const [de, ate] = atalho(b.dataset.a); $('de').value = de; $('ate').value = ate; carregar(); });
+
+for (const b of document.querySelectorAll('[data-jogo]')) b.addEventListener('click', () => {
+  if (b.dataset.jogo === jogo) return;
+  selecionarJogo(b.dataset.jogo);
+  carregar();
+  carregarBL();
+});
+setInterval(() => {
+  if (jogo === 'five-dawns' && !$('conteudo').hidden && !document.hidden) carregar();
+}, 60000);
 
 if (senha) iniciar(); else sair();
 </script>

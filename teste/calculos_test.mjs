@@ -321,3 +321,29 @@ test('modo econômico grava só o essencial e com poucos comandos', async () => 
     process.env.PAINEL_COMPLETO = '1';
   }
 });
+
+test('o Five Dawns usa um histórico próprio no mesmo Firebase', async () => {
+  const srv = await subirRtdbFalso();
+  try {
+    const cfg = { url: srv.url, token: 'owner' };
+    const red = firebase(cfg);
+    const five = firebase({ ...cfg, namespace: 'five-dawns' });
+    const abrir = ev(A, 'cg', 'pplaya01', 'carregou', { ms: 1200 });
+    await gravarEvento(red, abrir, T(D1));
+    await gravarEvento(red, { ...abrir, e: 'tempo', s: 85 }, T(D1));
+    await gravarEvento(five, { ...abrir, jogo: 'five-dawns' }, T(D1));
+    await gravarEvento(five, { ...abrir, jogo: 'five-dawns', e: 'tempo', s: 30 }, T(D1));
+    await gravarEvento(five, { ...abrir, jogo: 'five-dawns', e: 'passo', n: 'partida' }, T(D1));
+
+    const q = { de: '2026-12-01', ate: '2026-12-01' };
+    const redResumo = await resumoDe(red, q, T(D2));
+    const fiveResumo = await resumoDe(five, { ...q, jogo: 'five-dawns' }, T(D2));
+    assert.equal(redResumo.total.tempoMedio, 85);
+    assert.equal(redResumo.total.conversao, 1);
+    assert.equal(fiveResumo.total.tempoMedio, 30);
+    assert.equal(fiveResumo.total.conversao, 0);
+    assert.deepEqual(fiveResumo.funilFiveDawns, { partida: 1, dirigiu: 0, resgate: 0 });
+  } finally {
+    srv.fechar();
+  }
+});

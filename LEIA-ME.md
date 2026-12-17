@@ -151,3 +151,21 @@ o jogo com `VITE_PAINEL_URL=http://localhost:3030 npm run dev`.
 - A CrazyGames pede um aviso de privacidade se o jogo coletar dados pessoais além dos eventos do
   SDK dela. Os eventos daqui são anônimos, mas o código de jogador é um identificador
   persistente: na dúvida, inclua um aviso simples no jogo.
+
+## Aba Five Dawns
+
+O painel usa a mesma senha para os dois jogos. Eventos sem o campo `jogo` continuam no
+histórico do Red Leader. O Five Dawns envia `jogo: "five-dawns"` e usa chaves separadas
+no banco, com consulta independente e atualização da aba a cada minuto enquanto visível.
+
+Para ativar no Five Dawns, preencha o atributo `content` da meta tag `five-dawns-painel`
+no `index.html` com a URL do painel já publicado. Para testar localmente, use
+`http://localhost:3030` e selecione «Fora da CrazyGames» na origem do painel. Deixe o
+campo vazio para desativar os envios. O painel recebe um identificador local do navegador
+e um identificador por abertura. A classificação da origem usa o host e o referenciador
+disponíveis no navegador.
+
+O Five Dawns registra a abertura, o fim do carregamento na tela inicial e o tempo em aba
+visível a partir dessa tela. Envia o total a cada 15 segundos e ao sair ou ocultar a aba.
+A seção Primeiras ações reúne entrada na partida, deslocamento ao volante e embarque de
+um sobrevivente. As comparações históricas do Basic Launch pertencem ao Red Leader.
