@@ -169,3 +169,14 @@ O Five Dawns registra a abertura, o fim do carregamento na tela inicial e o temp
 visível a partir dessa tela. Envia o total a cada 15 segundos e ao sair ou ocultar a aba.
 A seção Primeiras ações reúne entrada na partida, deslocamento ao volante e embarque de
 um sobrevivente. As comparações históricas do Basic Launch pertencem ao Red Leader.
+
+O comparativo de aparelhos usa os mesmos filtros de período e origem. Cada aparelho tem sua
+própria base de jogadores e plays. Os tempos até dirigir e embarcar são medianas do tempo jogado
+desde a entrada no modo, com a aba visível. Cada play contribui com a primeira ação por modo.
+Eventos antigos continuam valendo no funil, mas só a versão que envia `modo` e `ms` contribui
+para essas medianas.
+
+A faixa «Último evento recebido» mostra o horário de gravação mais novo para a origem
+e o aparelho selecionados, considerando todas as datas. Ela é independente do horário da
+consulta e não reconstrói horários de eventos anteriores à implementação desse registro.
+No funil inicial, «Terminaram de carregar» corresponde à tela inicial pronta.

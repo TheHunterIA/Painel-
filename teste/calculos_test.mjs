@@ -333,7 +333,11 @@ test('o Five Dawns usa um histórico próprio no mesmo Firebase', async () => {
     await gravarEvento(red, { ...abrir, e: 'tempo', s: 85 }, T(D1));
     await gravarEvento(five, { ...abrir, jogo: 'five-dawns' }, T(D1));
     await gravarEvento(five, { ...abrir, jogo: 'five-dawns', e: 'tempo', s: 30 }, T(D1));
-    await gravarEvento(five, { ...abrir, jogo: 'five-dawns', e: 'passo', n: 'partida' }, T(D1));
+    const passo = ev(A, 'cg', 'pplaya01', 'passo', { jogo: 'five-dawns' });
+    await gravarEvento(five, { ...passo, n: 'partida' }, T(D1));
+    await gravarEvento(five, { ...passo, n: 'dirigiu', modo: 'historia', ms: 32000 }, T(D1));
+    await gravarEvento(five, { ...passo, n: 'resgate', modo: 'historia', ms: 65000 }, T(D1));
+    await gravarEvento(five, { ...passo, n: 'dirigiu', modo: 'sobrevivencia', ms: 4000 }, T(D1));
 
     const q = { de: '2026-12-01', ate: '2026-12-01' };
     const redResumo = await resumoDe(red, q, T(D2));
@@ -342,7 +346,17 @@ test('o Five Dawns usa um histórico próprio no mesmo Firebase', async () => {
     assert.equal(redResumo.total.conversao, 1);
     assert.equal(fiveResumo.total.tempoMedio, 30);
     assert.equal(fiveResumo.total.conversao, 0);
-    assert.deepEqual(fiveResumo.funilFiveDawns, { partida: 1, dirigiu: 0, resgate: 0 });
+    assert.ok(Number.isFinite(fiveResumo.ultimoEventoEm));
+    const semEventos = await resumoDe(five, { ...q, jogo: 'five-dawns', disp: 'tab' }, T(D2));
+    assert.equal(semEventos.ultimoEventoEm, null);
+    const historico = await resumoDe(five, { de: '2026-11-30', ate: '2026-11-30', jogo: 'five-dawns' }, T(D2));
+    assert.equal(historico.ultimoEventoEm, fiveResumo.ultimoEventoEm);
+    assert.deepEqual(fiveResumo.funilFiveDawns, { partida: 1, dirigiu: 1, resgate: 1 });
+    assert.deepEqual(fiveResumo.primeirosTempos.historia.dirigiu, { mediana: 32, amostras: 1 });
+    assert.deepEqual(fiveResumo.primeirosTempos.historia.resgate, { mediana: 65, amostras: 1 });
+    assert.deepEqual(fiveResumo.primeirosTempos.sobrevivencia.dirigiu, { mediana: 4, amostras: 1 });
+    assert.deepEqual(fiveResumo.aparelhos.find(a => a.aparelho === 'pc'), { aparelho: 'pc', jogadores: 1, convertidos: 0, plays: 1, conversao: 0, tempoMedio: 30 });
+    assert.equal(fiveResumo.aparelhos.find(a => a.aparelho === 'tab').tempoMedio, null);
   } finally {
     srv.fechar();
   }

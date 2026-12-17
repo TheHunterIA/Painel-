@@ -28,7 +28,8 @@ export default async function handler(req, res) {
     const chave = JSON.stringify([q.jogo, q.de, q.ate, q.origem, q.disp, q.marco]);
     const c = cache.get(chave);
     if (c && Date.now() - c.t < CACHE_MS) return res.status(200).json(c.r);
-    const r = { configurado, banco: nomeBanco, ...(await resumoDe(banco, q)) };
+    const dados = await resumoDe(banco, q);
+    const r = { configurado, banco: nomeBanco, atualizadoEm: Date.now(), ...dados };
     if (cache.size > 50) cache.clear();
     cache.set(chave, { t: Date.now(), r });
     return res.status(200).json(r);

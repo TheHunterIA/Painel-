@@ -19,7 +19,9 @@ export async function subirRtdbFalso() {
     let o = raiz;
     for (const k of ps.slice(0, -1)) { if (!o[k] || typeof o[k] !== 'object') o[k] = {}; o = o[k]; }
     const ult = ps[ps.length - 1];
-    if (v && typeof v === 'object' && '.sv' in v) v = (typeof o[ult] === 'number' ? o[ult] : 0) + v['.sv'].increment;
+    if (v && typeof v === 'object' && '.sv' in v) {
+      v = v['.sv'] === 'timestamp' ? Date.now() : (typeof o[ult] === 'number' ? o[ult] : 0) + v['.sv'].increment;
+    }
     o[ult] = v;
     raiz = limpar(raiz);
   };
