@@ -167,8 +167,14 @@ disponíveis no navegador.
 
 O Five Dawns registra a abertura, o fim do carregamento na tela inicial e o tempo em aba
 visível a partir dessa tela. Envia o total a cada 15 segundos e ao sair ou ocultar a aba.
-A seção Primeiras ações reúne entrada na partida, deslocamento ao volante e embarque de
-um sobrevivente. As comparações históricas do Basic Launch pertencem ao Red Leader.
+A seção Primeiros minutos mostra, para cada ação, quantos jogadores a fizeram e a mediana do
+tempo em partida até a 1ª vez: matar o 1º zumbi (`abate`), pegar a pistola do policial da escola
+(`pistola`), dar o 1º tiro (`atirou`), embarcar um sobrevivente (`resgate`), dirigir (`dirigiu`),
+atropelar (`atropelou`), entrar na escola (`escola`), sofrer o 1º dano (`dano`) e morrer (`morte`).
+`dano` e `morte` trazem `causa` (zombie, brute, fire, blast, fall, bus, hunger; outra causa vira
+«Outra») e alimentam a tabela de causas. «Da pistola ao 1º tiro» compara, por aparelho, quantas
+plays atiraram depois de pegar a pistola e quanto tempo levaram: serve para ver se o jogador do
+computador sabe trocar de item. As comparações históricas do Basic Launch pertencem ao Red Leader.
 
 O comparativo de aparelhos usa os mesmos filtros de período e origem. Cada aparelho tem sua
 própria base de jogadores e plays. Os tempos até dirigir e embarcar são medianas do tempo jogado

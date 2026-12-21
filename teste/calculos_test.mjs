@@ -338,6 +338,12 @@ test('o Five Dawns usa um histórico próprio no mesmo Firebase', async () => {
     await gravarEvento(five, { ...passo, n: 'dirigiu', modo: 'historia', ms: 32000 }, T(D1));
     await gravarEvento(five, { ...passo, n: 'resgate', modo: 'historia', ms: 65000 }, T(D1));
     await gravarEvento(five, { ...passo, n: 'dirigiu', modo: 'sobrevivencia', ms: 4000 }, T(D1));
+    await gravarEvento(five, { ...passo, n: 'pistola', modo: 'historia', ms: 40000 }, T(D1));
+    await gravarEvento(five, { ...passo, n: 'atirou', modo: 'historia', ms: 52000 }, T(D1));
+    await gravarEvento(five, { ...passo, n: 'morte', modo: 'historia', ms: 90000, causa: 'hunger' }, T(D1));
+    await gravarEvento(five, { ...passo, n: 'dano', modo: 'historia', ms: 20000, causa: 'novidade' }, T(D1));
+    assert.equal(await gravarEvento(five, { ...passo, n: 'abate', modo: 'historia', ms: 1, causa: 'zombie' }, T(D1)), false);
+    assert.equal(await gravarEvento(five, { ...passo, n: 'voou', modo: 'historia', ms: 1 }, T(D1)), false);
 
     const q = { de: '2026-12-01', ate: '2026-12-01' };
     const redResumo = await resumoDe(red, q, T(D2));
@@ -351,7 +357,11 @@ test('o Five Dawns usa um histórico próprio no mesmo Firebase', async () => {
     assert.equal(semEventos.ultimoEventoEm, null);
     const historico = await resumoDe(five, { de: '2026-11-30', ate: '2026-11-30', jogo: 'five-dawns' }, T(D2));
     assert.equal(historico.ultimoEventoEm, fiveResumo.ultimoEventoEm);
-    assert.deepEqual(fiveResumo.funilFiveDawns, { partida: 1, dirigiu: 1, resgate: 1 });
+    assert.deepEqual(fiveResumo.funilFiveDawns, { partida: 1, abate: 0, pistola: 1, atirou: 1, resgate: 1, dirigiu: 1, atropelou: 0, escola: 0, dano: 1, morte: 1 });
+    assert.deepEqual(fiveResumo.primeirosTempos.historia.atirou, { mediana: 52, amostras: 1 });
+    assert.deepEqual(fiveResumo.causas.historia, { dano: { outra: 1 }, morte: { hunger: 1 } });
+    assert.deepEqual(fiveResumo.pistolaTiro.find(a => a.aparelho === 'pc'), { aparelho: 'pc', pegaram: 1, atiraram: 1, taxa: 1, mediana: 12 });
+    assert.deepEqual(fiveResumo.pistolaTiro.find(a => a.aparelho === 'cel'), { aparelho: 'cel', pegaram: 0, atiraram: 0, taxa: null, mediana: null });
     assert.deepEqual(fiveResumo.primeirosTempos.historia.dirigiu, { mediana: 32, amostras: 1 });
     assert.deepEqual(fiveResumo.primeirosTempos.historia.resgate, { mediana: 65, amostras: 1 });
     assert.deepEqual(fiveResumo.primeirosTempos.sobrevivencia.dirigiu, { mediana: 4, amostras: 1 });

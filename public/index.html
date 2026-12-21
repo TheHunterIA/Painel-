@@ -164,10 +164,22 @@
       </div>
       <div class="tendencias" id="fiveTendencias"></div>
       <section class="cartao">
-        <h2>Tempo até as primeiras ações</h2>
-        <p class="dica">Mediana de tempo em partida, entre jogadores que chegaram à ação. O resgate conta ao embarcar um sobrevivente.</p>
+        <h2>Primeiros minutos</h2>
+        <p class="dica">Jogadores que fizeram cada ação pela 1ª vez e mediana do tempo em partida até ela, entre as plays que chegaram lá. O % é sobre quem entrou na partida.</p>
         <div class="rolar"><table id="fiveTempos"></table></div>
       </section>
+      <div class="five-grid">
+        <section class="cartao">
+          <h2>Da pistola ao 1º tiro (História)</h2>
+          <p class="dica">Plays que pegaram a pistola do policial, quantas atiraram depois e quanto tempo levaram. Espera longa ou poucos tiros = o jogador não sabe trocar de item.</p>
+          <div class="rolar"><table id="fivePistola"></table></div>
+        </section>
+        <section class="cartao">
+          <h2>Causas (História)</h2>
+          <p class="dica">O que causou o 1º dano e a 1ª morte de cada play.</p>
+          <div class="rolar"><table id="fiveCausas"></table></div>
+        </section>
+      </div>
     </div>
 
     <div class="cartao">
@@ -358,11 +370,25 @@ function desenharFive(r) {
 
   const modos = [['historia', 'História'], ['sobrevivencia', 'Sobrevivência']];
   const celula = d => d?.amostras ? `<td>${dur(d.mediana)}<span class="amostra">${n0(d.amostras)} plays</span></td>` : '<td>—<span class="amostra">Sem amostras</span></td>';
-  $('fiveTempos').innerHTML = '<tr><th>Modo</th><th>Dirigiu o ônibus</th><th>Embarcou um sobrevivente</th></tr>' +
-    modos.map(([id, nome]) => {
-      const m = r.primeirosTempos?.[id];
-      return `<tr><td>${nome}</td>${celula(m?.dirigiu)}${celula(m?.resgate)}</tr>`;
+  const acoes = [['abate', 'Matou o 1º zumbi'], ['pistola', 'Pegou a pistola do policial'], ['atirou', 'Deu o 1º tiro'], ['resgate', 'Embarcou um sobrevivente'],
+    ['dirigiu', 'Dirigiu o ônibus'], ['atropelou', 'Atropelou um zumbi'], ['escola', 'Entrou na escola'], ['dano', 'Sofreu o 1º dano'], ['morte', 'Morreu pela 1ª vez']];
+  $('fiveTempos').innerHTML = '<tr><th>Ação</th><th>Jogadores</th><th>% dos que entraram</th>' + modos.map(([, nome]) => `<th>Mediana · ${nome}</th>`).join('') + '</tr>' +
+    acoes.map(([id, nome]) => {
+      const n = p[id] || 0, taxa = p.partida ? n / p.partida : null;
+      return `<tr><td>${nome}</td><td>${n0(n)}</td><td>${p2(taxa)}${medir(taxa)}</td>${modos.map(([m]) => celula(r.primeirosTempos?.[m]?.[id])).join('')}</tr>`;
     }).join('');
+
+  const pist = (r.pistolaTiro || []).filter(a => r.disp === 'todos' || a.aparelho === r.disp);
+  $('fivePistola').innerHTML = '<tr><th>Aparelho</th><th>Pegaram</th><th>Atiraram</th><th>Até o 1º tiro</th></tr>' +
+    pist.map(a => `<tr><td>${nomes[a.aparelho]}</td><td>${n0(a.pegaram)}</td><td>${p2(a.taxa)}<span class="amostra">${n0(a.atiraram)} plays</span>${medir(a.taxa)}</td><td>${a.mediana == null ? '—' : dur(a.mediana)}</td></tr>`).join('');
+
+  const nomesCausa = { zombie:'Zumbi', brute:'Zumbi grande', fire:'Fogo', blast:'Explosão', fall:'Queda', bus:'Ônibus', hunger:'Fome', outra:'Outra' };
+  const c = r.causas?.historia || {}, dano = c.dano || {}, morte = c.morte || {};
+  const totD = Object.values(dano).reduce((a, b) => a + b, 0), totM = Object.values(morte).reduce((a, b) => a + b, 0);
+  const linhasCausa = Object.keys(nomesCausa).filter(k => dano[k] || morte[k]).sort((a, b) => (morte[b] || 0) - (morte[a] || 0) || (dano[b] || 0) - (dano[a] || 0));
+  const parte = (n, tot) => `<td>${n0(n || 0)}<span class="amostra">${p2(tot ? (n || 0) / tot : null)}</span></td>`;
+  $('fiveCausas').innerHTML = '<tr><th>Causa</th><th>1º dano</th><th>1ª morte</th></tr>' +
+    (linhasCausa.length ? linhasCausa.map(k => `<tr><td>${nomesCausa[k]}</td>${parte(dano[k], totD)}${parte(morte[k], totM)}</tr>`).join('') : '<tr><td colspan="3">Sem amostras</td></tr>');
 }
 
 function desenhar(r) {
