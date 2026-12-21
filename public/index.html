@@ -89,7 +89,7 @@
 <body>
 <main>
   <header class="cabecalho">
-    <h1 id="tituloPainel">Red Leader: Battle of Britain</h1>
+    <h1 id="tituloPainel">Five Dawns</h1>
     <p class="sub">Métricas de jogo a partir dos eventos recebidos pelo painel.</p>
   </header>
 
@@ -101,9 +101,10 @@
   </form>
 
   <div id="conteudo" hidden>
-    <nav class="linha" aria-label="Jogo" id="abasJogos">
-      <button class="chip on" data-jogo="red-leader" aria-pressed="true">Red Leader</button>
-      <button class="chip" data-jogo="five-dawns" aria-pressed="false">Five Dawns</button>
+    <!-- Red Leader fica oculto: abre só com ?jogo=red-leader no endereço (os dados continuam gravados) -->
+    <nav class="linha" aria-label="Jogo" id="abasJogos" hidden>
+      <button class="chip" data-jogo="red-leader" aria-pressed="false">Red Leader</button>
+      <button class="chip on" data-jogo="five-dawns" aria-pressed="true">Five Dawns</button>
     </nav>
     <div class="filtros">
       <div class="linha" id="atalhos">
@@ -286,7 +287,7 @@ function marcarAtalho() {
   }
 }
 
-let jogo = 'red-leader';
+let jogo = 'five-dawns';
 let consulta = 0;
 
 function selecionarJogo(selecionado) {
@@ -610,7 +611,10 @@ function iniciar() {
   try { desde = localStorage.getItem('painelBLDesde') || ''; } catch {}
   $('blDesde').value = desde || BL.desdePadrao;
   $('entrar').hidden = true; $('conteudo').hidden = false;
-  selecionarJogo(q?.get('jogo') === 'five-dawns' ? 'five-dawns' : 'red-leader');
+  // o filtro salvo não reabre o Red Leader: só o endereço com ?jogo=red-leader
+  const pedidoRed = new URLSearchParams(location.search).get('jogo') === 'red-leader';
+  $('abasJogos').hidden = !pedidoRed;
+  selecionarJogo(pedidoRed ? 'red-leader' : 'five-dawns');
   carregar();
   carregarBL();
 }
