@@ -1,6 +1,6 @@
 // Números do painel (protegido pela senha da variável PAINEL_SENHA, enviada no cabeçalho x-senha
 // ou em Authorization: Bearer <senha>, para ferramentas que só sabem mandar esse formato).
-// ?de=AAAA-MM-DD&ate=AAAA-MM-DD (UTC, até 92 dias), ?origem=cg|fora|qa|todos, ?disp=pc|cel|tab|todos, ?marco=1 (só plays desde o marcador)
+// ?de=AAAA-MM-DD&ate=AAAA-MM-DD (UTC, até 92 dias), ?origem=cg|fora|qa|todos, ?disp=pc|mob|cel|tab|todos (mob = celular + tablet), ?marco=1 (só plays desde o marcador)
 import { configurado, nomeBanco } from '../lib/banco.js';
 import { bancoDoJogo } from '../lib/jogos.js';
 import { resumoDe } from '../lib/resumo.js';

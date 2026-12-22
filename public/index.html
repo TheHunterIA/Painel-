@@ -84,6 +84,7 @@
     .filtros { position: static; }
   }
   [hidden] { display: none !important; }
+  tr.detalhe td { color: var(--suave); font-size: 13px; } tr.detalhe td:first-child { padding-left: 18px; }
 </style>
 </head>
 <body>
@@ -127,6 +128,7 @@
         <label>Aparelho <select id="disp">
           <option value="todos">Todos</option>
           <option value="pc">Desktop</option>
+          <option value="mob">Mobile (celular + tablet)</option>
           <option value="cel">Celular</option>
           <option value="tab">Tablet</option>
         </select></label>
@@ -349,12 +351,16 @@ function desenharFive(r) {
       return `<tr><td>${nome}</td><td>${n0(n)}</td><td>${p2(taxa)}${medir(taxa)}</td></tr>`;
     }).join('');
 
-  const nomes = { pc:'Desktop', cel:'Celular', tab:'Tablet' };
-  const aparelhos = (r.aparelhos || []).filter(a => r.disp === 'todos' || a.aparelho === r.disp);
+  // Desktop e Mobile (celular + tablet) como na CrazyGames; celular e tablet aparecem embaixo do Mobile como detalhe
+  const nomes = { pc:'Desktop', mob:'Mobile', cel:'↳ Celular', tab:'↳ Tablet' };
+  const visiveis = { todos:['pc', 'mob', 'cel', 'tab'], mob:['mob', 'cel', 'tab'] }[r.disp] || [r.disp];
+  const porGrupo = lista => visiveis.map(id => (lista || []).find(a => a.aparelho === id)).filter(Boolean);
+  const aparelhos = porGrupo(r.aparelhos);
   const maiorTempo = Math.max(1, ...aparelhos.map(a => a.tempoMedio || 0));
-  $('fiveAparelhosLegenda').textContent = r.disp === 'todos' ? 'Mesmo período e origem para os três aparelhos.' : 'Selecione Todos no filtro de aparelho para comparar.';
+  $('fiveAparelhosLegenda').textContent = r.disp === 'todos' ? 'Mesmo período e origem. Mobile = celular + tablet, como na CrazyGames.' : r.disp === 'mob' ? 'Mobile = celular + tablet, como na CrazyGames.' : 'Selecione Todos no filtro de aparelho para comparar.';
+  const detalhe = a => a.aparelho === 'cel' || a.aparelho === 'tab' ? ' class="detalhe"' : '';
   $('fiveAparelhos').innerHTML = '<tr><th>Aparelho</th><th>Conversão</th><th>Playtime</th></tr>' +
-    aparelhos.map(a => `<tr><td>${nomes[a.aparelho]}</td><td>${p2(a.conversao)}<span class="amostra">${a.jogadores ? `${n0(a.convertidos)} de ${n0(a.jogadores)}` : 'Sem jogadores'}</span>${medir(a.conversao)}</td><td>${dur(a.tempoMedio)}<span class="amostra">${n0(a.plays)} plays</span>${medir(a.tempoMedio / maiorTempo, 'tempo')}</td></tr>`).join('');
+    aparelhos.map(a => `<tr${detalhe(a)}><td>${nomes[a.aparelho]}</td><td>${p2(a.conversao)}<span class="amostra">${a.jogadores ? `${n0(a.convertidos)} de ${n0(a.jogadores)}` : 'Sem jogadores'}</span>${medir(a.conversao)}</td><td>${dur(a.tempoMedio)}<span class="amostra">${n0(a.plays)} plays</span>${medir(a.tempoMedio / maiorTempo, 'tempo')}</td></tr>`).join('');
 
   const series = [
     { titulo:'Conversão por dia', classe:'', campo:'conversao', max:1, fmt:p2 },
@@ -379,9 +385,9 @@ function desenharFive(r) {
       return `<tr><td>${nome}</td><td>${n0(n)}</td><td>${p2(taxa)}${medir(taxa)}</td>${modos.map(([m]) => celula(r.primeirosTempos?.[m]?.[id])).join('')}</tr>`;
     }).join('');
 
-  const pist = (r.pistolaTiro || []).filter(a => r.disp === 'todos' || a.aparelho === r.disp);
+  const pist = porGrupo(r.pistolaTiro);
   $('fivePistola').innerHTML = '<tr><th>Aparelho</th><th>Pegaram</th><th>Atiraram</th><th>Até o 1º tiro</th></tr>' +
-    pist.map(a => `<tr><td>${nomes[a.aparelho]}</td><td>${n0(a.pegaram)}</td><td>${p2(a.taxa)}<span class="amostra">${n0(a.atiraram)} plays</span>${medir(a.taxa)}</td><td>${a.mediana == null ? '—' : dur(a.mediana)}</td></tr>`).join('');
+    pist.map(a => `<tr${detalhe(a)}><td>${nomes[a.aparelho]}</td><td>${n0(a.pegaram)}</td><td>${p2(a.taxa)}<span class="amostra">${n0(a.atiraram)} plays</span>${medir(a.taxa)}</td><td>${a.mediana == null ? '—' : dur(a.mediana)}</td></tr>`).join('');
 
   const nomesCausa = { zombie:'Zumbi', brute:'Zumbi grande', fire:'Fogo', blast:'Explosão', fall:'Queda', bus:'Ônibus', hunger:'Fome', outra:'Outra' };
   const c = r.causas?.historia || {}, dano = c.dano || {}, morte = c.morte || {};
@@ -395,7 +401,7 @@ function desenharFive(r) {
 function desenhar(r) {
   const five = jogo === 'five-dawns';
   const nomeOrigem = { cg: 'CrazyGames', fora: 'fora da CrazyGames', todos: 'todas as origens (sem QA)', qa: 'QA Tool' }[r.origem];
-  const nomeDisp = { todos: 'todos os aparelhos', pc: 'desktop', cel: 'celular', tab: 'tablet' }[r.disp];
+  const nomeDisp = { todos: 'todos os aparelhos', pc: 'desktop', mob: 'mobile (celular + tablet)', cel: 'celular', tab: 'tablet' }[r.disp];
   const per = r.periodo.de === r.periodo.ate ? dataCurta(r.periodo.de) : `${dataCurta(r.periodo.de)} a ${dataCurta(r.periodo.ate)}`;
   const hora = (t) => new Date(t).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
   const txtMarco = !r.marco ? '' : r.marcoIni

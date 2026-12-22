@@ -367,6 +367,22 @@ test('o Five Dawns usa um histórico próprio no mesmo Firebase', async () => {
     assert.deepEqual(fiveResumo.primeirosTempos.sobrevivencia.dirigiu, { mediana: 4, amostras: 1 });
     assert.deepEqual(fiveResumo.aparelhos.find(a => a.aparelho === 'pc'), { aparelho: 'pc', jogadores: 1, convertidos: 0, plays: 1, conversao: 0, tempoMedio: 30 });
     assert.equal(fiveResumo.aparelhos.find(a => a.aparelho === 'tab').tempoMedio, null);
+
+    // Mobile = celular + tablet, como na CrazyGames
+    const cel = { ...ev(B, 'cg', 'pplayb01', 'carregou', { ms: 900 }), d: 'cel', jogo: 'five-dawns' };
+    const tab = { ...ev(C, 'cg', 'pplayc01', 'carregou', { ms: 900 }), d: 'tab', jogo: 'five-dawns' };
+    for (const [abre, s] of [[cel, 90], [tab, 40]]) {
+      await gravarEvento(five, abre, T(D1));
+      await gravarEvento(five, { ...abre, e: 'tempo', s }, T(D1));
+      await gravarEvento(five, { ...abre, e: 'passo', n: 'partida' }, T(D1));
+    }
+    const leitor = firebase({ ...cfg, namespace: 'five-dawns' }); // conexão nova: a anterior guardou o dia em cache
+    const comMobile = await resumoDe(leitor, { ...q, jogo: 'five-dawns' }, T(D2));
+    const mob = comMobile.aparelhos.find(a => a.aparelho === 'mob');
+    assert.deepEqual(mob, { aparelho: 'mob', jogadores: 2, convertidos: 1, plays: 2, conversao: 0.5, tempoMedio: 65 });
+    const soMobile = await resumoDe(leitor, { ...q, jogo: 'five-dawns', disp: 'mob' }, T(D2));
+    assert.equal(soMobile.total.jogadores, 2);
+    assert.equal(soMobile.total.tempoMedio, 65);
   } finally {
     srv.fechar();
   }
