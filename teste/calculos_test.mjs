@@ -363,6 +363,8 @@ test('o Five Dawns usa um histórico próprio no mesmo Firebase', async () => {
     assert.deepEqual(fiveResumo.pistolaTiro.find(a => a.aparelho === 'pc'), { aparelho: 'pc', pegaram: 1, atiraram: 1, taxa: 1, mediana: 12 });
     assert.deepEqual(fiveResumo.pistolaTiro.find(a => a.aparelho === 'cel'), { aparelho: 'cel', pegaram: 0, atiraram: 0, taxa: null, mediana: null });
     assert.deepEqual(fiveResumo.primeirosTempos.historia.dirigiu, { mediana: 32, amostras: 1 });
+    assert.deepEqual(fiveResumo.dirigiuTempo.find(a => a.aparelho === 'pc').dirigiu, { plays: 1, mediana: 30, media: 30, cincoMin: 0 });
+    assert.equal(fiveResumo.dirigiuTempo.find(a => a.aparelho === 'pc').semDirigir.plays, 0);
     assert.deepEqual(fiveResumo.primeirosTempos.historia.resgate, { mediana: 65, amostras: 1 });
     assert.deepEqual(fiveResumo.primeirosTempos.sobrevivencia.dirigiu, { mediana: 4, amostras: 1 });
     assert.deepEqual(fiveResumo.aparelhos.find(a => a.aparelho === 'pc'), { aparelho: 'pc', jogadores: 1, convertidos: 0, plays: 1, conversao: 0, tempoMedio: 30 });

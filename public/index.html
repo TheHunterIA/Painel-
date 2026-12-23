@@ -178,6 +178,11 @@
           <div class="rolar"><table id="fivePistola"></table></div>
         </section>
         <section class="cartao">
+          <h2>Tempo de play: dirigiu ou não</h2>
+          <p class="dica">Plays separadas pelo que fizeram. Dirigiu = usou o ônibus em qualquer modo. Sem dirigir = fez alguma ação (dano, abate, resgate…) mas não dirigiu. Sem ação = nada registrado, inclui quem nem começou a partida.</p>
+          <div class="rolar"><table id="fiveDirigiu"></table></div>
+        </section>
+        <section class="cartao">
           <h2>Causas (História)</h2>
           <p class="dica">O que causou o 1º dano e a 1ª morte de cada play.</p>
           <div class="rolar"><table id="fiveCausas"></table></div>
@@ -388,6 +393,10 @@ function desenharFive(r) {
   const pist = porGrupo(r.pistolaTiro);
   $('fivePistola').innerHTML = '<tr><th>Aparelho</th><th>Pegaram</th><th>Atiraram</th><th>Até o 1º tiro</th></tr>' +
     pist.map(a => `<tr${detalhe(a)}><td>${nomes[a.aparelho]}</td><td>${n0(a.pegaram)}</td><td>${p2(a.taxa)}<span class="amostra">${n0(a.atiraram)} plays</span>${medir(a.taxa)}</td><td>${a.mediana == null ? '—' : dur(a.mediana)}</td></tr>`).join('');
+
+  const gruposDir = [['dirigiu', 'Dirigiu'], ['semDirigir', 'Sem dirigir'], ['semAcao', 'Sem ação']];
+  $('fiveDirigiu').innerHTML = '<tr><th>Aparelho</th><th>Grupo</th><th>Plays</th><th>Mediana</th><th>Média</th><th>5+ min</th></tr>' +
+    porGrupo(r.dirigiuTempo).map(a => gruposDir.map(([k, nome], i) => { const g = a[k] || {}; return `<tr${detalhe(a)}><td>${i ? '' : nomes[a.aparelho]}</td><td>${nome}</td><td>${n0(g.plays || 0)}</td><td>${g.mediana == null ? '—' : dur(g.mediana)}</td><td>${g.media == null ? '—' : dur(g.media)}</td><td>${p2(g.cincoMin)}${medir(g.cincoMin)}</td></tr>`; }).join('')).join('');
 
   const nomesCausa = { zombie:'Zumbi', brute:'Zumbi grande', fire:'Fogo', blast:'Explosão', fall:'Queda', bus:'Ônibus', hunger:'Fome', outra:'Outra' };
   const c = r.causas?.historia || {}, dano = c.dano || {}, morte = c.morte || {};
