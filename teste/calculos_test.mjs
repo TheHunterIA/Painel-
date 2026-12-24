@@ -344,6 +344,7 @@ test('o Five Dawns usa um histórico próprio no mesmo Firebase', async () => {
     await gravarEvento(five, { ...passo, n: 'dano', modo: 'historia', ms: 20000, causa: 'novidade' }, T(D1));
     assert.equal(await gravarEvento(five, { ...passo, n: 'abate', modo: 'historia', ms: 1, causa: 'zombie' }, T(D1)), false);
     assert.equal(await gravarEvento(five, { ...passo, n: 'voou', modo: 'historia', ms: 1 }, T(D1)), false);
+    await gravarEvento(five, { ...ev(A, 'cg', 'pplaya01', 'perf', { jogo: 'five-dawns' }), fb: 'f20', q: 'LOW', sw: false, qo: 'carga' }, T(D1));
 
     const q = { de: '2026-12-01', ate: '2026-12-01' };
     const redResumo = await resumoDe(red, q, T(D2));
@@ -365,6 +366,8 @@ test('o Five Dawns usa um histórico próprio no mesmo Firebase', async () => {
     assert.deepEqual(fiveResumo.primeirosTempos.historia.dirigiu, { mediana: 32, amostras: 1 });
     assert.deepEqual(fiveResumo.dirigiuTempo.find(a => a.aparelho === 'pc').dirigiu, { plays: 1, mediana: 30, media: 30, cincoMin: 0 });
     assert.equal(fiveResumo.dirigiuTempo.find(a => a.aparelho === 'pc').semDirigir.plays, 0);
+    assert.deepEqual(fiveResumo.fpsTempo.find(a => a.aparelho === 'pc').f20, { plays: 1, mediana: 30, media: 30, cincoMin: 0 });
+    assert.equal(fiveResumo.fpsTempo.find(a => a.aparelho === 'pc').f60.plays, 0);
     assert.deepEqual(fiveResumo.primeirosTempos.historia.resgate, { mediana: 65, amostras: 1 });
     assert.deepEqual(fiveResumo.primeirosTempos.sobrevivencia.dirigiu, { mediana: 4, amostras: 1 });
     assert.deepEqual(fiveResumo.aparelhos.find(a => a.aparelho === 'pc'), { aparelho: 'pc', jogadores: 1, convertidos: 0, plays: 1, conversao: 0, tempoMedio: 30 });
