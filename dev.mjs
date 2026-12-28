@@ -4,17 +4,21 @@ import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import evento from './api/evento.js';
 import resumo from './api/resumo.js';
+import acesso from './api/acesso.js';
+import acessos from './api/acessos.js';
 
 process.env.PAINEL_SENHA ||= 'teste';
-const rotas = { '/api/evento': evento, '/api/resumo': resumo };
+process.env.ACESSO_CHAVE ||= 'chave-de-teste-so-no-computador';
+const rotas = { '/api/evento': evento, '/api/resumo': resumo, '/api/acesso': acesso, '/api/acessos': acessos }
+const paginas = { '/': 'index.html', '/index.html': 'index.html', '/acessos.html': 'acessos.html' };
 
 http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
   const rota = rotas[url.pathname];
   if (!rota) {
-    if (url.pathname !== '/' && url.pathname !== '/index.html') { res.statusCode = 404; return res.end(); }
+    if (!paginas[url.pathname]) { res.statusCode = 404; return res.end(); }
     res.setHeader('content-type', 'text/html; charset=utf-8');
-    return res.end(await readFile(new URL('./public/index.html', import.meta.url)));
+    return res.end(await readFile(new URL('./public/' + paginas[url.pathname], import.meta.url)));
   }
   let corpo = '';
   for await (const p of req) corpo += p;

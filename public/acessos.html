@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+<title>Rio Dead Delivery: acessos</title>
+<style>
+  :root { color-scheme: light dark; --fundo: #f4f6fb; --cartao: #fff; --texto: #182033; --suave: #5d6880; --linha: #dbe1ee; --barra: #2f62d9; --bom: #1c7c43; --ruim: #b3261e; --ruimfundo: #fdeceb; }
+  @media (prefers-color-scheme: dark) { :root { --fundo: #0f1420; --cartao: #182033; --texto: #e8ecf6; --suave: #98a2bb; --linha: #2a3550; --barra: #6f9bff; --bom: #4cc27a; --ruim: #ff8a80; --ruimfundo: #3a1d1f; } }
+  * { box-sizing: border-box; } [hidden] { display: none !important; }
+  body { margin: 0; background: var(--fundo); color: var(--texto); font: 16px/1.5 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 28px 16px 60px; }
+  h1 { font-size: 26px; line-height: 1.2; margin: 0 0 4px; } p { margin: 0 0 14px; } a { color: var(--barra); } .suave { color: var(--suave); font-size: 14px; }
+  form, li { background: var(--cartao); border: 1px solid var(--linha); border-radius: 12px; padding: 16px; margin: 0 0 12px; }
+  form { display: flex; gap: 10px; flex-wrap: wrap; align-items: end; } label { display: grid; gap: 4px; font-size: 14px; color: var(--suave); flex: 1 1 160px; }
+  input, select, button { font: inherit; min-height: 44px; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--linha); background: var(--fundo); color: var(--texto); }
+  button { cursor: pointer; } .prim { background: var(--barra); border-color: var(--barra); color: #fff; font-weight: 650; } @media (prefers-color-scheme: dark) { .prim { color: #0f1420; } }
+  ul { list-style: none; padding: 0; margin: 0; } li b { font-size: 17px; } li code { font: 650 18px ui-monospace, Menlo, monospace; letter-spacing: .03em; }
+  .topo { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; } .acoes { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; } .acoes button { min-height: 40px; font-size: 14px; }
+  .bom { color: var(--bom); } .ruim { color: var(--ruim); } .erro { background: var(--ruimfundo); color: var(--ruim); border-radius: 8px; padding: 10px 12px; }
+</style>
+</head>
+<body><main>
+  <h1>Rio Dead Delivery: acessos do teste</h1>
+  <p class="suave">Cada código libera um navegador só. <a href="/">Voltar ao painel</a></p>
+  <p id="erro" class="erro" role="alert" hidden></p>
+  <form id="entrar" hidden><label>Senha do painel <input id="senha" type="password" autocomplete="current-password" required></label><button class="prim">Entrar</button></form>
+  <div id="tudo" hidden>
+    <form id="novo"><label>De quem é o código <input id="nome" maxlength="60" placeholder="Nome do testador" required></label>
+      <label>Vale por <select id="dias"><option value="7">7 dias</option><option value="15">15 dias</option><option value="30" selected>30 dias</option><option value="0">Sem prazo</option></select></label>
+      <button class="prim">Criar código</button></form>
+    <ul id="lista"></ul>
+  </div>
+</main>
+<script>
+const $ = (id) => document.getElementById(id), quando = (t) => new Date(t).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+let senha = ''; try { senha = sessionStorage.getItem('painelSenha') || ''; } catch {}
+const erro = (m) => { $('erro').hidden = !m; $('erro').textContent = m || ''; };
+async function pede(d) {
+  erro('');
+  try {
+    const r = await fetch('/api/acessos', { method: d ? 'POST' : 'GET', headers: { 'x-senha': encodeURIComponent(senha.trim()), 'content-type': 'application/json' }, body: d && JSON.stringify(d) }), j = await r.json();
+    if (r.status === 401) { senha = ''; try { sessionStorage.removeItem('painelSenha'); } catch {} }
+    if (!r.ok) throw new Error(j.erro);
+    mostra(j); return j;
+  } catch (e) { erro(e.message || 'Sem resposta do painel.'); $('entrar').hidden = !!senha; $('tudo').hidden = !senha; }
+}
+function botao(texto, faz) { const b = document.createElement('button'); b.type = 'button'; b.textContent = texto; b.onclick = () => faz(b); return b; }
+function mostra(j) {
+  $('entrar').hidden = true; $('tudo').hidden = false;
+  if (!j.configurado) erro('Nenhum banco ligado: os códigos somem quando o servidor reinicia.');
+  else if (!j.chave) erro('Falta a variável ACESSO_CHAVE neste projeto. Sem ela o jogo não consegue conferir os códigos.');
+  $('lista').replaceChildren(...j.codigos.map((c) => {
+    const li = document.createElement('li'), venceu = c.ate && Date.now() > c.ate, e = (t, cl, x) => { const n = document.createElement(t); n.className = cl; n.textContent = x; return n; };
+    const estado = c.cancelado ? ['Cancelado', 'ruim'] : venceu ? ['Venceu', 'ruim'] : c.usado ? ['Em uso', 'bom'] : ['Ainda não usado', 'suave'];
+    const topo = e('div', 'topo', ''); topo.append(e('b', '', c.nome), e('span', estado[1], estado[0]));
+    const info = [c.usado && 'entrou em ' + quando(c.usado), c.visto && `abriu ${c.vezes} ${c.vezes === 1 ? 'vez' : 'vezes'}, a última em ${quando(c.visto)}`, c.ate ? (venceu ? 'venceu' : 'vale até') + ' ' + quando(c.ate) : 'sem prazo'].filter(Boolean).join(' · ');
+    const ac = e('div', 'acoes', '');
+    ac.append(botao('Copiar', async (b) => { try { await navigator.clipboard.writeText(c.codigo); b.textContent = 'Copiado'; } catch { b.textContent = 'Selecione e copie'; } }));
+    if (c.usado) ac.append(botao('Liberar pra outro navegador', () => confirm(`O navegador que ${c.nome} usa hoje perde o acesso, e o código volta a valer uma vez. Continuar?`) && pede({ acao: 'liberar', codigo: c.codigo })));
+    ac.append(botao(c.cancelado ? 'Reativar' : 'Cancelar', () => pede({ acao: c.cancelado ? 'reativar' : 'cancelar', codigo: c.codigo })));
+    ac.append(botao('Apagar', () => confirm(`Apagar o código de ${c.nome}? Ele para de funcionar na hora.`) && pede({ acao: 'apagar', codigo: c.codigo })));
+    li.append(topo, e('code', '', c.codigo), e('div', 'suave', info), ac); return li;
+  }));
+  if (!j.codigos.length) $('lista').textContent = 'Nenhum código criado ainda.';
+}
+$('entrar').onsubmit = (e) => { e.preventDefault(); senha = $('senha').value; try { sessionStorage.setItem('painelSenha', senha); } catch {} pede(); };
+$('novo').onsubmit = async (e) => { e.preventDefault(); if (await pede({ acao: 'criar', nome: $('nome').value, dias: $('dias').value })) $('nome').value = ''; };
+if (senha) pede(); else $('entrar').hidden = false;
+</script>
+</body></html>

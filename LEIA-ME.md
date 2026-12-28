@@ -186,3 +186,19 @@ A faixa «Último evento recebido» mostra o horário de gravação mais novo pa
 e o aparelho selecionados, considerando todas as datas. Ela é independente do horário da
 consulta e não reconstrói horários de eventos anteriores à implementação desse registro.
 No funil inicial, «Terminaram de carregar» corresponde à tela inicial pronta.
+
+## Acessos do teste do Rio Dead Delivery
+
+A página `/acessos.html` (mesma senha do painel) cria os códigos de acesso ao teste do Rio.
+Cada código libera um navegador só. Dá para cancelar, reativar, apagar ou liberar para outro
+navegador, e a página mostra quando cada pessoa entrou.
+
+| Arquivo | Para quê |
+|---|---|
+| `lib/acessos.js` | As regras dos códigos |
+| `api/acesso.js` | O site do teste pergunta aqui se um código vale (com a `ACESSO_CHAVE`) |
+| `api/acessos.js` | Criar e mudar códigos, só com a senha do painel |
+
+Para ligar: crie a variável `ACESSO_CHAVE` neste projeto do Vercel, com um texto longo e secreto,
+e use **o mesmo valor** no projeto do teste do Rio. Depois, *Deployments → Redeploy*. Os códigos
+ficam no banco do painel, num espaço separado (`rio-teste`). Nunca coloque códigos neste repositório.

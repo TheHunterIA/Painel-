@@ -4,7 +4,7 @@
   "type": "module",
   "description": "Recebe os eventos anônimos do jogo Red Leader: Battle of Britain e mostra um painel com as métricas no formato da CrazyGames.",
   "scripts": {
-    "test": "node --test teste/calculos_test.mjs",
+    "test": "node --test teste/calculos_test.mjs teste/acessos_test.mjs",
     "dev": "node dev.mjs"
   },
   "dependencies": {
