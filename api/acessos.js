@@ -19,7 +19,7 @@ export default async function handler(req, res) {
       try {
         if (d.acao === 'criar') novo = await criar(bancoRio, d);
         else {
-          await mudar(bancoRio, d.acao, String(d.codigo));
+          await mudar(bancoRio, d.acao, String(d.codigo), d.nome);
           if (d.acao === 'apagar') await apagarFicha(bancoRio, String(d.codigo));
         }
       } catch (e) { return res.status(400).json({ erro: e.message }); }

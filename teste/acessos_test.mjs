@@ -27,6 +27,11 @@ async function roda(b) {
   assert.equal((await conferir(b, { codigo: k, ficha: outro, novo: true }, 4000)).motivo, 'usado');
   let [l] = await listar(b);
   assert.deepEqual([l.nome, l.usado, l.visto, l.vezes], ['Ana', 3000, 4000, 2]);
+  const [antes] = await listar(b);
+  await mudar(b, 'renomear', k, '  Nome novo  ');
+  assert.deepEqual((await listar(b))[0], { ...antes, nome: 'Nome novo' }); // só o nome muda
+  await assert.rejects(mudar(b, 'renomear', k, '  '));
+  await assert.rejects(mudar(b, 'renomear', 'NADA-123456', 'x'));
   await mudar(b, 'cancelar', k);
   assert.equal((await conferir(b, { codigo: k, ficha: dono }, 5000)).motivo, 'cancelado');
   await mudar(b, 'reativar', k);

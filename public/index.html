@@ -77,6 +77,12 @@
     <div class="acoes"><button type="button" class="bt" data-fecha>Voltar</button><button class="bt prim">Criar</button></div></form>
   <div id="pronto" hidden><h2 id="tpronto"></h2><code id="cnovo"></code><div class="acoes"><button type="button" class="bt" data-fecha>Fechar</button><button type="button" class="bt prim" id="copianovo">Copiar código</button></div></div>
 </dialog>
+<dialog id="drenome" aria-labelledby="trenome">
+  <form id="renome"><h2 id="trenome">Editar nome</h2>
+    <label class="campo">Nome do testador <input id="nome2" maxlength="60" required></label>
+    <p>O código e tudo o que a pessoa já jogou continuam iguais.</p>
+    <div class="acoes"><button type="button" class="bt" data-fecha>Voltar</button><button class="bt prim">Salvar</button></div></form>
+</dialog>
 <script>
 // este endereço era o do painel dos outros jogos: o que foi salvo com ?jogo= continua chegando lá
 if (new URLSearchParams(location.search).has('jogo')) location.replace('/jogos.html' + location.search);
@@ -233,6 +239,7 @@ function acesso(c) {
   const info = [c.usado && 'Entrou em ' + quando(c.usado), c.visto && `abriu ${plural(c.vezes, 'vez', 'vezes')}, a última em ${quando(c.visto)}`, c.ate ? (Date.now() > c.ate ? 'venceu em ' : 'vale até ') + quando(c.ate) : 'sem prazo'].filter(Boolean).join(', ');
   return cartao('c6', 'Acesso', '', el('div', 'acesso', el('code', '', c.codigo), el('p', '', maiusc(info)), el('div', 'acoes',
     bt('Copiar código', (b) => copia(b, c.codigo)),
+    bt('Editar nome', () => { renomeia = c.codigo; $('nome2').value = c.nome; $('drenome').showModal(); $('nome2').select(); }),
     c.usado && bt('Liberar pra outro navegador', () => confirm(`O navegador que ${c.nome} usa hoje perde o acesso, e o código volta a valer uma vez. Continuar?`) && pede({ acao: 'liberar', codigo: c.codigo })),
     bt(c.cancelado ? 'Reativar' : 'Cancelar', () => pede({ acao: c.cancelado ? 'reativar' : 'cancelar', codigo: c.codigo })),
     bt('Apagar', () => confirm(`Apagar o código de ${c.nome}? Ele para de funcionar na hora, e a ficha some junto.`) && pede({ acao: 'apagar', codigo: c.codigo }), 'perigo'))));
@@ -270,7 +277,7 @@ function texto(nome, S) {
 }
 
 // ---------- dados e navegação ----------
-let codigos = [], est = { aba: 'geral' };
+let renomeia = '', codigos = [], est = { aba: 'geral' };
 const fichas = new Map(); // código: as sessões dele
 async function fala(caminho, d) {
   const r = await fetch('/api/acessos' + caminho, { method: d ? 'POST' : 'GET', headers: { 'x-senha': encodeURIComponent(senha.trim()), 'content-type': 'application/json' }, body: d && JSON.stringify(d) }), j = await r.json();
@@ -314,7 +321,7 @@ async function pede(d) {
 $('ageral').onclick = () => vai('geral'); $('agente').onclick = () => vai('gente'); $('batualiza').onclick = () => pede();
 $('entrar').onsubmit = (e) => { e.preventDefault(); senha = $('senha').value; try { sessionStorage.setItem('painelSenha', senha); } catch {} pede(); };
 $('bnovo').onclick = () => { $('novo').hidden = false; $('pronto').hidden = true; $('nome').value = ''; $('dnovo').showModal(); $('nome').focus(); };
-for (const b of document.querySelectorAll('[data-fecha]')) b.onclick = () => $('dnovo').close();
+for (const b of document.querySelectorAll('[data-fecha]')) b.onclick = () => b.closest('dialog').close();
 $('novo').onsubmit = async (e) => {
   e.preventDefault();
   const nome = $('nome').value, j = await pede({ acao: 'criar', nome, dias: $('dias').value });
@@ -322,6 +329,7 @@ $('novo').onsubmit = async (e) => {
   $('tpronto').textContent = 'Código de ' + nome.trim(); $('cnovo').textContent = j.novo;
   $('novo').hidden = true; $('pronto').hidden = false; $('copianovo').focus();
 };
+$('renome').onsubmit = async (e) => { e.preventDefault(); await pede({ acao: 'renomear', codigo: renomeia, nome: $('nome2').value }); $('drenome').close(); };
 $('copianovo').onclick = (e) => copia(e.currentTarget, $('cnovo').textContent);
 history.replaceState(est, '');
 if (senha) pede(); else $('entrar').hidden = false;
