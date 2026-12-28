@@ -6,6 +6,7 @@ import { Redis } from '@upstash/redis';
 import { memoria } from '../lib/banco.js';
 import { firebase } from '../lib/firebase.js';
 import { conferir, criar, limparCodigo, listar, mudar } from '../lib/acessos.js';
+import { guardar, lerFicha, apagarFicha } from '../lib/fichas.js';
 import { subirRtdbFalso } from './rtdb-falso.mjs';
 import { subirShim } from './redis-shim.mjs';
 
@@ -35,7 +36,23 @@ async function roda(b) {
   assert.equal((await conferir(b, { codigo: k, ficha: dono }, 6000)).motivo, 'usado');
   assert.equal((await conferir(b, { codigo: k, ficha: outro, novo: true }, 6000)).ok, true);
   assert.equal((await conferir(b, { codigo: k, ficha: outro }, 1000 + 8 * 864e5)).motivo, 'vencido');
+  // a ficha: só o dono grava, cada envio substitui o anterior, e lixo não entra
+  const S = { id: 'ab'.repeat(8), ini: 1, fim: 2, seg: 60, ap: { tipo: 'celular', modelo: 'Moto G', so: 'Android 14', nav: 'Chrome', lixo: 'x' }, fps: { m: 58 }, pos: { d: 3 }, ev: [{ s: 1, k: 'morte', x: ['Você se espatifou.', 'Lapa', 1, 2, 0] }, null, { s: 2, k: 'relato', x: ['é <b>ruim</b>', { d: 3 }] }] };
+  assert.equal((await guardar(b, { codigo: k, ficha: dono, sessao: S }, 6000)).ok, false);
+  assert.equal((await guardar(b, { codigo: k, ficha: outro, sessao: { ...S, id: '../x' } }, 6000)).ok, false);
+  for (const seg of [60, 120]) assert.equal((await guardar(b, { codigo: k, ficha: outro, sessao: { ...S, seg } }, 6000)).ok, true);
+  await guardar(b, { codigo: k, ficha: outro, sessao: { ...S, seg: 5, fim: 1 } }, 6000); // atrasada
+  await guardar(b, { codigo: k, ficha: outro, sessao: { ...S, id: 'cd'.repeat(8), ini: 5 } }, 6000);
+  const L = await lerFicha(b, k);
+  assert.deepEqual(L.map((x) => [x.ini, x.seg, x.ev.length]), [[5, 60, 2], [1, 120, 2]]);
+  assert.equal(L[0].ap.lixo, undefined);
+  assert.equal(L[0].ev[1].x[1].d, 3);
+  [l] = await listar(b);
+  assert.equal(l.aparelho, 'celular, Moto G, Android 14, Chrome');
+  assert.equal(l.vezes, 4); // mandar a ficha não conta como abrir o jogo
   await mudar(b, 'apagar', k);
+  await apagarFicha(b, k);
+  assert.deepEqual(await lerFicha(b, k), []);
   assert.equal((await conferir(b, { codigo: k, ficha: outro }, 7000)).motivo, 'invalido');
   await assert.rejects(criar(b, { nome: ' ' }));
 }

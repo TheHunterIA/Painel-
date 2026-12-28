@@ -17,6 +17,10 @@
   ul { list-style: none; padding: 0; margin: 0; } li b { font-size: 17px; } li code { font: 650 18px ui-monospace, Menlo, monospace; letter-spacing: .03em; }
   .topo { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; } .acoes { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; } .acoes button { min-height: 40px; font-size: 14px; }
   .bom { color: var(--bom); } .ruim { color: var(--ruim); } .erro { background: var(--ruimfundo); color: var(--ruim); border-radius: 8px; padding: 10px 12px; }
+  .ficha { border-top: 1px solid var(--linha); margin-top: 14px; padding-top: 14px; } .ficha h2 { font-size: 17px; margin: 18px 0 6px; } .ficha h2:first-child { margin-top: 0; }
+  .nums { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; margin: 0; } .nums dt { color: var(--suave); font-size: 13px; } .nums dd { margin: 0; font-weight: 650; font-size: 19px; }
+  blockquote { margin: 0 0 10px; padding: 10px 12px; background: var(--fundo); border-radius: 8px; white-space: pre-wrap; overflow-wrap: anywhere; } blockquote small { display: block; color: var(--suave); margin-top: 4px; }
+  details { border-top: 1px solid var(--linha); padding: 8px 0; } summary { cursor: pointer; } .ficha ol { list-style: none; padding: 0; margin: 8px 0 0; font-size: 14px; } .ficha ol div { display: grid; grid-template-columns: 62px 1fr; gap: 8px; padding: 3px 0; overflow-wrap: anywhere; } .ficha time { color: var(--suave); font-variant-numeric: tabular-nums; }
 </style>
 </head>
 <body><main>
@@ -44,6 +48,76 @@ async function pede(d) {
     mostra(j); return j;
   } catch (e) { erro(e.message || 'Sem resposta do painel.'); $('entrar').hidden = !!senha; $('tudo').hidden = !senha; }
 }
+const el = (t, cl, x) => { const n = document.createElement(t); n.className = cl || ''; n.textContent = x ?? ''; return n; };
+const tempo = (s) => s < 60 ? Math.round(s) + ' s' : s < 3600 ? Math.round(s / 60) + ' min' : Math.floor(s / 3600) + ' h ' + String(Math.round(s % 3600 / 60)).padStart(2, '0');
+const marca = (s) => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+const parte = (h) => h < 35 ? 'de manhã' : h < 75 ? 'à tarde' : 'à noite';
+const NA_TELA = { menu: 'no menu', how: 'em Como jogar', set: 'nos Ajustes', gar: 'na garagem', map: 'com o mapa aberto', box: 'com a bag aberta', est: 'no estoque', sono: 'indo dormir', pause: 'na pausa', fim: 'na tela do final', end: 'na folha do dia' };
+const onde = (p) => !p ? 'antes de começar a jogar' : [`dia ${p.d}, ${parte(p.h)}`, NA_TELA[p.tela] || (p.pe ? 'a pé' : 'na moto'), p.bairro && 'em ' + p.bairro, `vida ${p.vida}`, p.faz && `objetivo: ${p.faz}`].filter(Boolean).join(', ');
+function frase(e) {
+  const x = e.x;
+  switch (e.k) {
+    case 'joga': return `Começou a jogar: ${x[0]}, dia ${x[1]}, com ${x[2]} ${x[2] === 1 ? 'entrega feita' : 'entregas feitas'}`;
+    case 'dia': return `Chegou ao dia ${x}`;
+    case 'entrega': return `Entregou para ${x[0]}${x[1] ? ' (' + x[1] + ')' : ''}`;
+    case 'perdeu': return `Perdeu ${x.join(', ')}`;
+    case 'morte': return `Morreu ${x[4] ? 'a pé' : 'na moto'}${x[1] ? ' em ' + x[1] : ''}: ${x[0]}`;
+    case 'final': return x === 'imunidade' ? 'Chegou ao final com a imunidade' : 'Chegou ao final da história';
+    case 'erro': return `Erro do jogo: ${x[0]}${x[1] ? ' | ' + x[1] : ''}`;
+    case 'relato': return `Contou um problema: “${x[0]}”`;
+    default: return e.k;
+  }
+}
+const disp = (s) => [s.ap.tipo, s.ap.modelo, s.ap.so, s.ap.nav].filter(Boolean).join(', ');
+const disps = (S) => [...new Set(S.map(disp))];
+const aparelho = (s) => `${disp(s)}, tela ${s.ap.tela}`;
+const imagem = (s) => `${s.q || 'sem jogar'}${s.fps.m ? `, ${s.fps.m} FPS em média${s.fps.p ? `, ${s.fps.p} no pior minuto` : ''}` : ''}, ${s.fps.t} ${s.fps.t === 1 ? 'travada' : 'travadas'}`;
+function contas(S) {
+  const ev = S.flatMap((s) => s.ev.map((e) => ({ ...e, q: s.ini + e.s * 1000 }))), de = (k) => ev.filter((e) => e.k === k);
+  const comFps = S.filter((s) => s.fps.m && s.seg), peso = comFps.reduce((a, s) => a + s.seg, 0), causas = {};
+  for (const m of de('morte')) causas[m.x[0]] = (causas[m.x[0]] || 0) + 1;
+  return {
+    relatos: de('relato'), causas: Object.entries(causas).sort((a, b) => b[1] - a[1]),
+    nums: [['Jogou', tempo(S.reduce((a, s) => a + s.seg, 0))], ['Sessões', S.length], ['Dia mais longe', Math.max(0, ...S.map((s) => s.pos?.d || 0)) || '—'], ['Entregas', de('entrega').length], ['Mortes', de('morte').length], ['FPS médio', peso ? Math.round(comFps.reduce((a, s) => a + s.fps.m * s.seg, 0) / peso) : '—'], ['Erros', de('erro').length], ['Final', de('final').map((e) => e.x === 'imunidade' ? 'imunidade' : 'comum').pop() || 'ainda não']],
+  };
+}
+function texto(nome, S) {
+  const c = contas(S);
+  return [`Testador: ${nome}`, 'Dispositivo: ' + disps(S).join(' | '), ...c.nums.map((x) => x.join(': ')), 'Onde parou: ' + onde(S.find((s) => s.pos)?.pos), ...(c.causas.length ? ['Mortes: ' + c.causas.map(([k, n]) => `${n}x ${k}`).join('; ')] : []),
+    ...S.flatMap((s) => ['', `Sessão de ${quando(s.ini)}, jogou ${tempo(s.seg)}`, aparelho(s) + (s.ap.gpu ? ', ' + s.ap.gpu : ''), `${imagem(s)}, ${s.ctl}, carregou em ${s.carga} s`, ...s.ev.map((e) => `${marca(e.s)}  ${frase(e)}${e.d ? ` (dia ${e.d}, ${parte(e.h)})` : ''}`), 'Parou: ' + onde(s.pos)])].join('\n');
+}
+function desenhaFicha(nome, S) {
+  const f = el('div', 'ficha');
+  if (!S.length) { f.textContent = 'Ainda não chegou nada deste testador.'; return f; }
+  const c = contas(S), dl = el('dl', 'nums');
+  for (const [k, v] of c.nums) { const d = el('div'); d.append(el('dt', '', k), el('dd', '', v)); dl.append(d); }
+  f.append(dl, el('h2', '', 'Dispositivo'), ...disps(S).map((d) => el('div', '', d[0].toUpperCase() + d.slice(1))), el('h2', '', 'Onde parou'), el('div', '', onde(S.find((s) => s.pos)?.pos)));
+  if (c.relatos.length) { f.append(el('h2', '', 'O que ele contou')); for (const r of c.relatos.reverse()) { const b = el('blockquote', '', r.x[0]); b.append(el('small', '', quando(r.q) + ', ' + onde(r.x[1]))); f.append(b); } }
+  if (c.causas.length) { f.append(el('h2', '', 'Do que morreu')); for (const [k, n] of c.causas) f.append(el('div', '', `${n}× ${k}`)); }
+  f.append(el('h2', '', 'Sessões'));
+  S.forEach((s, i) => {
+    const d = el('details'); d.open = !i;
+    d.append(el('summary', '', `${quando(s.ini)}, jogou ${tempo(s.seg)}`), el('div', 'suave', aparelho(s)), el('div', 'suave', `${imagem(s)}, ${s.ctl || 'sem controle'}, carregou em ${s.carga} s`));
+    if (s.ap.gpu) d.append(el('div', 'suave', s.ap.gpu));
+    const ol = el('ol');
+    for (const e of s.ev) { const li = el('div', e.k === 'erro' || e.k === 'morte' ? 'ruim' : ''); li.append(el('time', '', marca(e.s)), el('span', '', frase(e) + (e.d && e.k !== 'joga' && e.k !== 'dia' ? ` (dia ${e.d}, ${parte(e.h)})` : ''))); ol.append(li); }
+    const fim = el('div'); fim.append(el('time', '', marca((s.fim - s.ini) / 1000)), el('span', '', 'Última notícia: ' + onde(s.pos))); ol.append(fim);
+    d.append(ol); f.append(d);
+  });
+  f.append(botao('Copiar a ficha em texto', async (b) => { try { await navigator.clipboard.writeText(texto(nome, S)); b.textContent = 'Copiada'; } catch { b.textContent = 'O navegador não deixou copiar'; } }));
+  return f;
+}
+async function abreFicha(li, c, b) {
+  const velha = li.querySelector('.ficha');
+  if (velha) { velha.remove(); b.textContent = 'Ver ficha'; return; }
+  erro(''); b.disabled = true;
+  try {
+    const r = await fetch('/api/acessos?ficha=' + encodeURIComponent(c.codigo), { headers: { 'x-senha': encodeURIComponent(senha.trim()) } }), j = await r.json();
+    if (!r.ok) throw new Error(j.erro);
+    li.append(desenhaFicha(c.nome, j.sessoes)); b.textContent = 'Fechar ficha';
+  } catch (e) { erro(e.message || 'Sem resposta do painel.'); }
+  b.disabled = false;
+}
 function botao(texto, faz) { const b = document.createElement('button'); b.type = 'button'; b.textContent = texto; b.onclick = () => faz(b); return b; }
 function mostra(j) {
   $('entrar').hidden = true; $('tudo').hidden = false;
@@ -53,12 +127,13 @@ function mostra(j) {
     const li = document.createElement('li'), venceu = c.ate && Date.now() > c.ate, e = (t, cl, x) => { const n = document.createElement(t); n.className = cl; n.textContent = x; return n; };
     const estado = c.cancelado ? ['Cancelado', 'ruim'] : venceu ? ['Venceu', 'ruim'] : c.usado ? ['Em uso', 'bom'] : ['Ainda não usado', 'suave'];
     const topo = e('div', 'topo', ''); topo.append(e('b', '', c.nome), e('span', estado[1], estado[0]));
-    const info = [c.usado && 'entrou em ' + quando(c.usado), c.visto && `abriu ${c.vezes} ${c.vezes === 1 ? 'vez' : 'vezes'}, a última em ${quando(c.visto)}`, c.ate ? (venceu ? 'venceu' : 'vale até') + ' ' + quando(c.ate) : 'sem prazo'].filter(Boolean).join(' · ');
+    const info = [c.aparelho, c.usado && 'entrou em ' + quando(c.usado), c.visto && `abriu ${c.vezes} ${c.vezes === 1 ? 'vez' : 'vezes'}, a última em ${quando(c.visto)}`, c.ate ? (venceu ? 'venceu' : 'vale até') + ' ' + quando(c.ate) : 'sem prazo'].filter(Boolean).join(' · ');
     const ac = e('div', 'acoes', '');
-    ac.append(botao('Copiar', async (b) => { try { await navigator.clipboard.writeText(c.codigo); b.textContent = 'Copiado'; } catch { b.textContent = 'Selecione e copie'; } }));
+    if (c.usado) ac.append(Object.assign(botao('Ver ficha', (b) => abreFicha(li, c, b)), { className: 'prim' }));
+    ac.append(botao('Copiar código', async (b) => { try { await navigator.clipboard.writeText(c.codigo); b.textContent = 'Copiado'; } catch { b.textContent = 'Selecione e copie'; } }));
     if (c.usado) ac.append(botao('Liberar pra outro navegador', () => confirm(`O navegador que ${c.nome} usa hoje perde o acesso, e o código volta a valer uma vez. Continuar?`) && pede({ acao: 'liberar', codigo: c.codigo })));
     ac.append(botao(c.cancelado ? 'Reativar' : 'Cancelar', () => pede({ acao: c.cancelado ? 'reativar' : 'cancelar', codigo: c.codigo })));
-    ac.append(botao('Apagar', () => confirm(`Apagar o código de ${c.nome}? Ele para de funcionar na hora.`) && pede({ acao: 'apagar', codigo: c.codigo })));
+    ac.append(botao('Apagar', () => confirm(`Apagar o código de ${c.nome}? Ele para de funcionar na hora, e a ficha some junto.`) && pede({ acao: 'apagar', codigo: c.codigo })));
     li.append(topo, e('code', '', c.codigo), e('div', 'suave', info), ac); return li;
   }));
   if (!j.codigos.length) $('lista').textContent = 'Nenhum código criado ainda.';

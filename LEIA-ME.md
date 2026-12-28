@@ -197,7 +197,8 @@ navegador, e a página mostra quando cada pessoa entrou.
 |---|---|
 | `lib/acessos.js` | As regras dos códigos |
 | `api/acesso.js` | O site do teste pergunta aqui se um código vale (com a `ACESSO_CHAVE`) |
-| `api/acessos.js` | Criar e mudar códigos, só com a senha do painel |
+| `api/acessos.js` | Criar e mudar códigos e ler as fichas, só com a senha do painel |
+| `lib/fichas.js`, `api/ficha.js` | Como cada testador jogou: tempo, progresso, mortes, erros, aparelho e o que ele contou |
 
 Para ligar: crie a variável `ACESSO_CHAVE` neste projeto do Vercel, com um texto longo e secreto,
 e use **o mesmo valor** no projeto do teste do Rio. Depois, *Deployments → Redeploy*. Os códigos
