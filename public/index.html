@@ -1,672 +1,329 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Painel de jogos</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+<title>Rio Dead Delivery: painel do teste</title>
 <style>
-  :root { --fundo: #f6f7fb; --cartao: #fff; --texto: #1b2233; --suave: #667089; --linha: #e3e6ef; --barra: #3b6fe0; --barra2: #c9d7f7; --bom: #1f9d55; --bomfundo: #e3f5ea; --ruim: #d6453d; --ruimfundo: #fde8e6; --alerta: #9a6400; --alertafundo: #fdf3dc; }
-  @media (prefers-color-scheme: dark) { :root { --fundo: #0f1420; --cartao: #182033; --texto: #e8ecf6; --suave: #98a2bb; --linha: #2a3550; --barra: #6f9bff; --barra2: #2b4068; --bom: #4cc27a; --bomfundo: #17382a; --ruim: #ff7a70; --ruimfundo: #402021; --alerta: #e8b95a; --alertafundo: #3c3217; } }
-  * { box-sizing: border-box; }
-  body { margin: 0; background: var(--fundo); color: var(--texto); font: 15px/1.5 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
-  main { max-width: 1120px; margin: 0 auto; padding: 20px 16px 48px; }
-  h1 { font-size: 22px; margin: 0 0 4px; } h2 { font-size: 17px; margin: 0 0 4px; }
-  .sub { color: var(--suave); margin: 0 0 6px; font-size: 14px; }
-  .cartao { background: var(--cartao); border: 1px solid var(--linha); border-radius: 12px; padding: 16px; margin-bottom: 16px; }
-  .dica { color: var(--suave); font-size: 13px; margin: 6px 0 12px; }
-  .nota { background: var(--alertafundo); color: var(--alerta); border-radius: 8px; padding: 8px 12px; font-size: 13.5px; margin-bottom: 12px; }
-  .erro { background: var(--ruimfundo); color: var(--ruim); border-radius: 8px; padding: 8px 12px; font-size: 14px; margin-bottom: 12px; }
-  .filtros { position: sticky; top: 0; z-index: 5; background: var(--fundo); padding: 10px 0 12px; margin-bottom: 8px; border-bottom: 1px solid var(--linha); }
-  .linha { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; } .linha + .linha { margin-top: 8px; }
-  .chip { background: var(--cartao); color: var(--texto); border: 1px solid var(--linha); border-radius: 999px; padding: 6px 14px; cursor: pointer; font: inherit; font-size: 14px; }
-  .chip.on { background: var(--barra); color: #fff; border-color: var(--barra); }
-  label { font-size: 13px; color: var(--suave); display: inline-flex; align-items: center; gap: 6px; }
-  input, select, button { font: inherit; padding: 7px 10px; border-radius: 8px; border: 1px solid var(--linha); background: var(--cartao); color: var(--texto); }
-  button.prim { background: var(--barra); color: #fff; border: 0; cursor: pointer; }
-  .sair { margin-left: auto; background: none; color: var(--suave); cursor: pointer; }
-  .mostrando { font-size: 14px; margin: 10px 0 0; }
-  .numeros { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 16px; }
-  .numeros .cartao { margin: 0; padding: 14px; } .numeros span { color: var(--suave); font-size: 12.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .02em; }
-  .numeros b { display: block; font-size: 27px; line-height: 1.2; margin: 2px 0; font-variant-numeric: tabular-nums; } .numeros small { color: var(--suave); font-size: 12px; display: block; line-height: 1.35; }
-  .numeros .ref { margin-top: 6px; font-size: 11.5px; color: var(--suave); }
-  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
-  th, td { text-align: right; padding: 7px 8px; border-bottom: 1px solid var(--linha); white-space: nowrap; }
-  th:first-child, td:first-child { text-align: left; } th { color: var(--suave); font-weight: 600; font-size: 12.5px; vertical-align: bottom; white-space: normal; }
-  tr.total td { border-top: 2px solid var(--linha); font-weight: 650; }
-  .rolar { overflow-x: auto; }
-  .barcel { width: 40%; min-width: 140px; text-align: left; } .barcel div { display: flex; align-items: center; gap: 8px; }
-  .bar { display: inline-block; height: 12px; border-radius: 6px; background: var(--barra); min-width: 2px; }
-  .pill { display: inline-block; min-width: 52px; text-align: center; border-radius: 999px; padding: 1px 9px; font-weight: 650; font-size: 13.5px; background: var(--linha); }
-  .pill.r { background: var(--ruimfundo); color: var(--ruim); } .pill.v { background: var(--bomfundo); color: var(--bom); }
-  .dias { display: flex; align-items: flex-end; gap: 4px; height: 150px; overflow-x: auto; padding-bottom: 2px; }
-  .dia { flex: 1; min-width: 26px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%; font-size: 11px; color: var(--suave); }
-  .dia i { display: block; width: 100%; background: var(--barra2); border-radius: 4px 4px 0 0; min-height: 2px; } .dia b { color: var(--texto); font-size: 12px; font-weight: 600; }
-  details { margin-bottom: 16px; } details > summary { cursor: pointer; font-weight: 650; padding: 4px 0; }
-  .erros li { margin-bottom: 6px; font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; word-break: break-word; } .erros small { color: var(--suave); margin-right: 6px; }
-  dl.defs { display: grid; grid-template-columns: minmax(150px, 220px) 1fr; gap: 6px 14px; margin: 8px 0 0; font-size: 13.5px; }
-  dl.defs dt { font-weight: 650; } dl.defs dd { margin: 0; color: var(--suave); }
-  #entrar { max-width: 380px; margin: 60px auto; }
-  @media (max-width: 600px) { .sair { margin-left: 0; } .numeros b { font-size: 23px; } dl.defs { grid-template-columns: 1fr; } }
-  main { max-width: 1240px; padding-top: 36px; }
-  .cabecalho { padding: 4px 0 20px; }
-  .cabecalho h1 { font-size: clamp(25px, 4vw, 40px); line-height: 1.15; letter-spacing: -.035em; }
-  .cabecalho p { margin-top: 7px; }
-  #abasJogos { width: fit-content; gap: 4px; padding: 4px; background: var(--cartao); border: 1px solid var(--linha); border-radius: 12px; }
-  #abasJogos .chip { border-radius: 8px; border-color: transparent; font-weight: 650; }
-  #abasJogos .on { color: var(--texto); background: var(--barra2); }
-  .filtros { margin-top: 8px; }
-  .atividade { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 4px 16px; padding: 10px 14px; }
-  .atividade span { color: var(--suave); font-size: 13px; }
-  .five-grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 16px; margin-bottom: 16px; }
-  .five-grid > .cartao { margin: 0; min-width: 0; padding: 20px; }
-  .five-grid h2, .tendencias h2 { font-size: 18px; }
-  .five-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .five-kpis .cartao { padding: clamp(12px, 2vw, 22px); }
-  .five-kpis .principal { border-top: 3px solid var(--barra); }
-  .five-kpis .principal b { font-size: clamp(26px, 5vw, 48px); letter-spacing: -.035em; }
-  .medidor { height: 6px; border-radius: 8px; background: var(--linha); overflow: hidden; }
-  .medidor i { display: block; height: 100%; background: var(--barra); border-radius: inherit; }
-  .medidor.tempo i, .serie.tempo i { background: var(--bom); }
-  .five-grid td { font-weight: 600; }
-  .five-grid td .medidor { margin-top: 5px; }
-  .amostra { color: var(--suave); font-size: 11px; display: block; font-weight: 400; }
-  .tendencias { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 16px; }
-  .serie { display: flex; gap: 5px; overflow-x: auto; margin-top: 8px; align-items: flex-end; }
-  .serie .dia { height: 105px; }
-  .serie i { background: var(--barra); min-height: 0; }
-  .serie small { color: var(--suave); white-space: nowrap; }
-  .serie .dia.sem-dado i { height: 0 !important; }
-  .secundarios { margin-bottom: 0; margin-top: 12px; }
-  @media (max-width: 760px) {
-    main { padding-top: 22px; }
-    .five-grid, .tendencias { grid-template-columns: minmax(0, 1fr); gap: 12px; }
-    .five-grid > .cartao { padding: 14px; }
-    .filtros { position: static; }
-  }
-  [hidden] { display: none !important; }
-  tr.detalhe td { color: var(--suave); font-size: 13px; } tr.detalhe td:first-child { padding-left: 18px; }
+  :root { color-scheme: light dark; --fundo: #f5f4f8; --cartao: #fff; --texto: #1c1826; --suave: #655f73; --linha: #e6e3ec; --trilho: #eeebf4; --barra: #6a43b5; --topo: #241638; --bom: #17703c; --bomf: #e2f4e8; --ruim: #b3261e; --ruimf: #fdeae8; --alerta: #855500; --alertaf: #fcf1d9; --sombra: 0 1px 2px #1c182610; }
+  @media (prefers-color-scheme: dark) { :root { --fundo: #121017; --cartao: #1c1924; --texto: #eeebf5; --suave: #a7a0b6; --linha: #302b3b; --trilho: #2a2534; --barra: #a283e6; --topo: #1a1127; --bom: #62cf8c; --bomf: #17351f; --ruim: #ff8f86; --ruimf: #43201e; --alerta: #ecc06a; --alertaf: #3a2f15; --sombra: none; } }
+  * { box-sizing: border-box; } [hidden] { display: none !important; }
+  body { margin: 0; background: var(--fundo); color: var(--texto); font: 15px/1.5 Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif; -webkit-font-smoothing: antialiased; }
+  h1, h2, h3, p, dl, dd, ol, ul { margin: 0; padding: 0; } ol, ul { list-style: none; } a { color: inherit; }
+  button, input, select { font: inherit; color: inherit; } :focus-visible { outline: 2px solid var(--barra); outline-offset: 2px; }
+  .largo { max-width: 1200px; margin: 0 auto; padding: 0 24px; }
+  /* topo */
+  .topo { background: var(--topo); color: #fff; } .topo .largo { display: flex; align-items: center; gap: 12px 28px; min-height: 60px; }
+  .marca { font-size: 16px; font-weight: 700; letter-spacing: -.01em; white-space: nowrap; } .marca small { font-size: 13px; font-weight: 500; color: #c9bddd; margin-left: 10px; }
+  .topo a { margin-left: auto; color: #c9bddd; font-size: 14px; text-decoration: none; } .topo a:hover { color: #fff; }
+  .abas { background: var(--cartao); border-bottom: 1px solid var(--linha); } .abas .largo { display: flex; align-items: center; gap: 24px; }
+  .abas [role=tab] { background: none; border: 0; border-bottom: 2px solid transparent; padding: 15px 0 13px; font-weight: 600; color: var(--suave); cursor: pointer; } .abas [aria-selected=true] { color: var(--texto); border-color: var(--barra); }
+  .abas .fim { margin-left: auto; display: flex; gap: 8px; }
+  main { padding: 28px 0 64px; }
+  .bt { display: inline-flex; align-items: center; justify-content: center; min-height: 38px; padding: 0 14px; border: 1px solid var(--linha); border-radius: 8px; background: var(--cartao); font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap; } .bt:hover { border-color: var(--suave); } .bt:disabled { opacity: .55; cursor: default; }
+  .prim { background: var(--barra); border-color: var(--barra); color: #fff; } .prim:hover { border-color: var(--barra); filter: brightness(1.08); } @media (prefers-color-scheme: dark) { .prim { color: #17101f; } }
+  .perigo { color: var(--ruim); }
+  /* cartões */
+  .cartao { background: var(--cartao); border: 1px solid var(--linha); border-radius: 12px; box-shadow: var(--sombra); padding: 20px; min-width: 0; }
+  .cartao h2 { font-size: 15px; font-weight: 650; letter-spacing: -.005em; } .cartao .sub { color: var(--suave); font-size: 13px; margin-top: 2px; } .cartao h2 + *, .cartao .sub + * { margin-top: 16px; } .cartao h2 + .sub { margin-top: 2px; }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 1px; background: var(--linha); border: 1px solid var(--linha); border-radius: 12px; overflow: hidden; box-shadow: var(--sombra); margin-bottom: 16px; }
+  .kpis div { background: var(--cartao); padding: 16px 20px; } .kpis dt { color: var(--suave); font-size: 13px; } .kpis dd { font-size: 28px; font-weight: 680; letter-spacing: -.025em; line-height: 1.25; } .kpis small { display: block; color: var(--suave); font-size: 13px; min-height: 20px; }
+  .grade { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 16px; align-items: stretch; } .grade > * { grid-column: span 2; } .grade > .c3 { grid-column: span 3; } .grade > .c4 { grid-column: span 4; } .grade > .c6 { grid-column: 1 / -1; }
+  .titulo { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 12px 16px; margin-bottom: 20px; } .titulo h1 { font-size: 24px; font-weight: 700; letter-spacing: -.025em; line-height: 1.25; } .titulo p { color: var(--suave); font-size: 14px; } .titulo .fim { margin-left: auto; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .volta { background: none; border: 0; padding: 6px 0; margin-bottom: 8px; color: var(--suave); font-size: 14px; font-weight: 600; cursor: pointer; } .volta:hover { color: var(--texto); }
+  /* barras: uma cor só, o valor escrito ao lado */
+  .bar { padding: 7px 0; } .bar .r { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; } .bar .r span { overflow-wrap: anywhere; } .bar .r b { font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; } .bar .r b i { font-style: normal; font-weight: 400; color: var(--suave); margin-left: 6px; }
+  .bar .t { height: 6px; border-radius: 0 4px 4px 0; background: var(--trilho); margin-top: 6px; } .bar .t i { display: block; height: 100%; min-width: 2px; border-radius: inherit; background: var(--barra); } .bar .t i[data-zero] { display: none; }
+  .par { display: flex; justify-content: space-between; gap: 16px; padding: 9px 0; border-top: 1px solid var(--linha); font-size: 14px; } .par:first-of-type { border-top: 0; padding-top: 0; } .par span { color: var(--suave); } .par b { font-weight: 600; text-align: right; flex-shrink: 0; max-width: 65%; } .rola + div { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--linha); } .passos + .sub { margin-top: 14px; }
+  .vazio { color: var(--suave); font-size: 14px; }
+  /* tabelas */
+  .rola { overflow-x: auto; } table { width: 100%; border-collapse: collapse; font-size: 14px; } th { text-align: left; color: var(--suave); font-size: 13px; font-weight: 500; white-space: nowrap; } th, td { padding: 11px 12px; border-bottom: 1px solid var(--linha); } tr:last-child td { border-bottom: 0; } th:first-child, td:first-child { padding-left: 0; } th:last-child, td:last-child { padding-right: 0; } .num { text-align: right; font-variant-numeric: tabular-nums; } td b { font-weight: 600; } td small { display: block; color: var(--suave); font-size: 13px; }
+  .gente { padding: 6px 20px; } .gente tbody tr { cursor: pointer; } .gente tbody tr:hover td { background: color-mix(in srgb, var(--trilho) 45%, transparent); } .gente td { white-space: nowrap; } .gente td:first-child { white-space: normal; min-width: 170px; }
+  .nome { background: none; border: 0; padding: 0; font-weight: 600; text-align: left; cursor: pointer; } .nome:hover { text-decoration: underline; }
+  code { font: 600 14px ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .02em; }
+  .selo { display: inline-block; padding: 2px 9px; border-radius: 6px; font-size: 13px; font-weight: 600; background: var(--trilho); color: var(--suave); white-space: nowrap; } .selo.bom { background: var(--bomf); color: var(--bom); } .selo.ruim { background: var(--ruimf); color: var(--ruim); } .selo.alerta { background: var(--alertaf); color: var(--alerta); }
+  /* pesquisa da Iara, na ficha */
+  .passos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; } .passos li { border-top: 4px solid var(--trilho); padding-top: 10px; font-size: 14px; } .passos b { display: block; font-weight: 600; } .passos span { color: var(--suave); font-size: 13px; } .passos .feito { border-color: var(--barra); } .passos .fechou { border-color: var(--ruim); } .passos .fechou span { color: var(--ruim); }
+  .aviso { background: var(--ruimf); color: var(--ruim); border-radius: 8px; padding: 10px 14px; font-size: 14px; } #erro { margin-bottom: 16px; }
+  .relatos { display: grid; gap: 12px; } .relatos.dois { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); } blockquote { margin: 0; padding: 14px 16px; background: var(--fundo); border-radius: 8px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; } blockquote small { display: block; color: var(--suave); font-size: 13px; margin-top: 6px; }
+  /* sessões */
+  details { border-top: 1px solid var(--linha); } details:first-of-type { border-top: 0; } summary { display: flex; flex-wrap: wrap; gap: 2px 16px; padding: 12px 0; cursor: pointer; font-size: 14px; list-style: none; } summary::-webkit-details-marker { display: none; } summary::before { content: ''; width: 7px; height: 7px; margin: 7px 2px 0 0; border: solid var(--suave); border-width: 0 2px 2px 0; transform: rotate(-45deg); } details[open] summary::before { transform: rotate(45deg); margin-top: 5px; } summary b { font-weight: 600; } summary span { color: var(--suave); }
+  .tecnica { color: var(--suave); font-size: 13px; padding: 0 0 12px 25px; overflow-wrap: anywhere; } .linha { padding: 0 0 16px 25px; font-size: 14px; } .linha li { display: grid; grid-template-columns: 52px 1fr; gap: 12px; padding: 4px 0; overflow-wrap: anywhere; } .linha time { color: var(--suave); font-variant-numeric: tabular-nums; } .linha .ruim { color: var(--ruim); } .linha small { color: var(--suave); font-size: 13px; }
+  .acesso { display: flex; align-items: center; flex-wrap: wrap; gap: 12px 24px; } .acesso code { font-size: 18px; } .acesso p { color: var(--suave); font-size: 14px; flex: 1 1 240px; } .gente .acesso { flex-wrap: nowrap; justify-content: space-between; gap: 16px; } .gente code { font-size: 14px; } .gente .bt { min-height: 32px; padding: 0 12px; } .acoes { display: flex; gap: 8px; flex-wrap: wrap; }
+  /* formulários */
+  .campo { display: grid; gap: 6px; font-size: 14px; font-weight: 600; } .campo input, .campo select { min-height: 42px; width: 100%; padding: 0 12px; border: 1px solid var(--linha); border-radius: 8px; background: var(--fundo); font-weight: 400; }
+  #entrar { max-width: 380px; margin: 48px auto; display: grid; gap: 18px; padding: 28px; } #entrar h1 { font-size: 20px; letter-spacing: -.02em; } #entrar .bt { min-height: 42px; } #entrar .cartao { margin: 0; }
+  dialog { width: min(420px, calc(100vw - 32px)); border: 1px solid var(--linha); border-radius: 14px; padding: 24px; background: var(--cartao); color: var(--texto); box-shadow: 0 20px 60px #0005; } dialog::backdrop { background: #120c1a99; } dialog form, #pronto { display: grid; gap: 18px; } dialog h2 { font-size: 18px; letter-spacing: -.01em; } dialog p { color: var(--suave); font-size: 14px; } dialog .acoes { justify-content: flex-end; } #pronto code { font-size: 22px; padding: 14px; background: var(--fundo); border-radius: 8px; text-align: center; }
+  @media (max-width: 960px) { .grade > *, .grade > .c3, .grade > .c4 { grid-column: span 3; } .grade > .c6 { grid-column: 1 / -1; } }
+  @media (max-width: 680px) { .largo { padding: 0 16px; } main { padding-top: 20px; } .topo .largo { min-height: 54px; } .marca small, .abas .so { display: none; } .abas .largo { gap: 18px; } .kpis { grid-template-columns: 1fr 1fr; } .kpis div { padding: 12px 16px; } .kpis dd { font-size: 23px; } .kpis div:last-child:nth-child(odd) { grid-column: 1 / -1; } .grade { display: block; } .grade > * { margin-bottom: 12px; } .cartao { padding: 16px; } .passos { grid-template-columns: 1fr 1fr; gap: 16px 12px; } .titulo .fim { margin-left: 0; width: 100%; }
+    .gente { padding: 0 16px; } .gente thead { display: none; } .gente tr { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 14px 0; border-bottom: 1px solid var(--linha); } .gente tr:last-child { border: 0; } .gente td, .gente tr:last-child td { border: 0; padding: 0; } .gente td:first-child { grid-column: 1; } .gente .est { grid-column: 2; grid-row: 1; } .gente tr { grid-template-columns: 1fr 1fr; } .gente .est { text-align: right; } .gente .num, .gente .fin { text-align: left; margin-top: 6px; } .gente [data-r]::before { content: attr(data-r); display: block; color: var(--suave); font-size: 13px; } .gente .cod { grid-column: 1 / -1; margin-top: 8px; } .tecnica, .linha { padding-left: 0; } }
 </style>
 </head>
 <body>
-<main>
-  <header class="cabecalho">
-    <h1 id="tituloPainel">Five Dawns</h1>
-    <p class="sub">Métricas de jogo a partir dos eventos recebidos pelo painel.</p>
-    <p class="sub"><a href="/acessos.html" style="color:var(--barra)">Rio Dead Delivery: acessos do teste</a></p>
-  </header>
-
-  <form id="entrar" class="cartao" hidden>
-    <h2>Entrar</h2>
-    <p class="dica">Senha da variável <code>PAINEL_SENHA</code> no Vercel.</p>
-    <div class="linha"><input id="senha" type="password" placeholder="Senha" autocomplete="current-password" required style="flex:1"><button class="prim">Entrar</button></div>
-    <p id="entrarErro" class="erro" hidden></p>
-  </form>
-
-  <div id="conteudo" hidden>
-    <!-- Red Leader fica oculto: abre só com ?jogo=red-leader no endereço (os dados continuam gravados) -->
-    <nav class="linha" aria-label="Jogo" id="abasJogos" hidden>
-      <button class="chip" data-jogo="red-leader" aria-pressed="false">Red Leader</button>
-      <button class="chip on" data-jogo="five-dawns" aria-pressed="true">Five Dawns</button>
-    </nav>
-    <div class="filtros">
-      <div class="linha" id="atalhos">
-        <button class="chip" data-a="hoje">Hoje</button>
-        <button class="chip" data-a="ontem">Ontem</button>
-        <button class="chip" data-a="7">7 dias</button>
-        <button class="chip" data-a="14">14 dias</button>
-        <button class="chip" data-a="30">30 dias</button>
-        <label>De <input type="date" id="de"></label>
-        <label>até <input type="date" id="ate"></label>
-        <button class="sair" id="sair">Sair</button>
-      </div>
-      <div class="linha">
-        <label>Origem <select id="origem">
-          <option value="cg">CrazyGames</option>
-          <option value="fora">Fora da CrazyGames</option>
-          <option value="todos">Todas (sem QA)</option>
-          <option value="qa">QA Tool da CrazyGames</option>
-        </select></label>
-        <label>Aparelho <select id="disp">
-          <option value="todos">Todos</option>
-          <option value="pc">Desktop</option>
-          <option value="mob">Mobile (celular + tablet)</option>
-          <option value="cel">Celular</option>
-          <option value="tab">Tablet</option>
-        </select></label>
-        <label id="marcoRotulo" title="Só as plays que começaram depois que o marcador entrou no ar (tudo do zero)"><input type="checkbox" id="marco"> Só desde o marcador</label>
-        <button class="chip" id="atualizar">Atualizar</button>
-      </div>
-      <p class="mostrando" id="mostrando"></p>
-    </div>
-
-    <div class="cartao" id="blCartao">
-      <h2>Basic Launch: versão nova × nota da CrazyGames</h2>
-      <p class="dica">Sempre CrazyGames + desktop, independente dos filtros acima. Compara o período que a CrazyGames já mediu com os dias desde a mudança e estima a nota. A estimativa usa a diferença entre o painel e a CrazyGames no período de referência (a CrazyGames conta visitas que saem antes do jogo carregar; o painel, não) e aplica essa mesma diferença aos dias novos.</p>
-      <div class="linha"><label>Versão nova desde <input type="date" id="blDesde"></label></div>
-      <div class="rolar"><table id="blTabela"></table></div>
-      <p class="dica" id="blNota"></p>
-    </div>
-
-    <div id="fiveAtividade" class="cartao atividade" hidden>
-      <strong id="fiveUltimoEvento"></strong>
-      <span id="fiveRecorteAtividade"></span>
-    </div>
-    <div id="avisos"></div>
-    <div class="numeros" id="cartoes"></div>
-
-    <div id="fiveVisao" hidden>
-      <div class="five-grid">
-        <section class="cartao">
-          <h2>Da abertura à partida</h2>
-          <div class="rolar"><table id="fiveFunil"></table></div>
-        </section>
-        <section class="cartao">
-          <h2>Comparação por aparelho</h2>
-          <p class="dica" id="fiveAparelhosLegenda"></p>
-          <div class="rolar"><table id="fiveAparelhos"></table></div>
-        </section>
-      </div>
-      <div class="tendencias" id="fiveTendencias"></div>
-      <section class="cartao">
-        <h2>Primeiros minutos</h2>
-        <p class="dica">Jogadores que fizeram cada ação pela 1ª vez e mediana do tempo em partida até ela, entre as plays que chegaram lá. O % é sobre quem entrou na partida.</p>
-        <div class="rolar"><table id="fiveTempos"></table></div>
-      </section>
-      <div class="five-grid">
-        <section class="cartao">
-          <h2>Da pistola ao 1º tiro (História)</h2>
-          <p class="dica">Plays que pegaram a pistola do policial, quantas atiraram depois e quanto tempo levaram. Espera longa ou poucos tiros = o jogador não sabe trocar de item.</p>
-          <div class="rolar"><table id="fivePistola"></table></div>
-        </section>
-        <section class="cartao">
-          <h2>Tempo de play: dirigiu ou não</h2>
-          <p class="dica">Plays separadas pelo que fizeram. Dirigiu = usou o ônibus em qualquer modo. Sem dirigir = fez alguma ação (dano, abate, resgate…) mas não dirigiu. Sem ação = nada registrado, inclui quem nem começou a partida.</p>
-          <div class="rolar"><table id="fiveDirigiu"></table></div>
-        </section>
-        <section class="cartao">
-          <h2>Tempo de play por FPS</h2>
-          <p class="dica">FPS mediano dos primeiros 5 s jogando de cada play (versão de 24/12 em diante). Se as plays abaixo de 20 FPS duram bem menos, o desempenho está espantando jogadores.</p>
-          <div class="rolar"><table id="fiveFps"></table></div>
-        </section>
-        <section class="cartao">
-          <h2>Causas (História)</h2>
-          <p class="dica">O que causou o 1º dano e a 1ª morte de cada play.</p>
-          <div class="rolar"><table id="fiveCausas"></table></div>
-        </section>
-      </div>
-    </div>
-
-    <div class="cartao">
-      <h2>Funil de gameplay</h2>
-      <p class="dica">Jogadores distintos no período que chegaram a cada passo (como o "Gameplay funnel" da CrazyGames). O 1º passo da CrazyGames, "Game visited", acontece antes do jogo carregar e não chega aqui.</p>
-      <div class="rolar"><table id="funil"></table></div>
-    </div>
-
-    <div class="cartao so-completo">
-      <h2>Começo do jogo e prólogo</h2>
-      <p class="dica">Jogadores distintos no período em cada passo, do fim do carregamento até vencer o prólogo. Mostra onde os jogadores novos desistem. Passos do prólogo contam só quem estava no prólogo. Dados a partir da versão com esta medição.</p>
-      <div class="rolar"><table id="comeco"></table></div>
-    </div>
-
-    <div class="cartao so-completo">
-      <h2>Desempenho (FPS em voo)</h2>
-      <p class="dica">FPS mediano dos primeiros 15 s de voo de cada play, cruzado com o prólogo. Se quem joga abaixo de 20 FPS vence bem menos o prólogo, o problema é desempenho.</p>
-      <div class="rolar"><table id="desempenho"></table></div>
-      <p class="dica" id="niveis"></p>
-      <div class="rolar"><table id="origens"></table></div>
-    </div>
-
-    <div class="cartao so-completo">
-      <h2>Missões</h2>
-      <p class="dica">Cada tentativa: começou → terminou com vitória, falha (objetivo perdido), morte (morreu e saiu ou recomeçou) ou abandono (saiu da missão vivo, ou fechou o jogo). Jogadores distintos no período.</p>
-      <div class="rolar"><table id="missoes"></table></div>
-    </div>
-
-    <div class="cartao">
-      <h2>Plays por dia</h2>
-      <div class="dias" id="grafico"></div>
-    </div>
-
-    <div class="cartao">
-      <h2>Por dia</h2>
-      <p class="dica">D1 e D7 ficam na linha do dia em que os jogadores começaram (a coorte) e só aparecem quando o dia da volta já terminou. Dias em UTC (terminam às 21h de Brasília).</p>
-      <div class="rolar"><table id="porDia"></table></div>
-    </div>
-
-    <details class="cartao so-completo">
-      <summary>Erros de JavaScript</summary>
-      <div id="erros"></div>
-    </details>
-
-    <details class="cartao">
-      <summary>Como cada número é calculado</summary>
-      <dl class="defs">
-        <dt>Play</dt><dd>Cada abertura da página do jogo. Começa quando o carregamento termina e acaba ao sair da página ou depois de 30 min sem atividade. Recarregar a página encerra a play e começa outra.</dd>
-        <dt>Jogador</dt><dd>Código aleatório guardado no save do jogo (Data Module da CrazyGames). Com login na CrazyGames é o mesmo em vários aparelhos; sem login, outro navegador ou aba anônima conta como outro jogador — igual à CrazyGames.</dd>
-        <dt>Total plays / players</dt><dd>Plays cujo carregamento terminou (a play só começa aí, como na CrazyGames) / jogadores distintos no período. Aberturas = páginas do jogo abertas, incluindo quem saiu ou recarregou durante o carregamento.</dd>
-        <dt>Avg playtime</dt><dd>Soma do tempo de todas as plays ÷ número de plays. Só conta com a aba visível; parado na frente do jogo continua contando (como na CrazyGames).</dd>
-        <dt>Gameplay conversion</dt><dd>Jogadores com uma play de 1+ min ÷ jogadores que abriram o jogo. A CrazyGames divide pelas visitas à página, que incluem quem saiu antes do jogo começar a carregar; por isso o número dela tende a ser um pouco menor.</dd>
-        <dt>Retention D1 / D7</dt><dd>Dos jogadores novos de um dia, quantos jogaram de novo exatamente 1 (ou 7) dias depois. Quem já jogava antes da telemetria existir não entra como novo.</dd>
-        <dt>Returning users %</dt><dd>Jogadores do período que já tinham jogado num dia anterior ÷ jogadores do período.</dd>
-        <dt>Avg loading time</dt><dd>Da abertura da página do jogo até o evento <code>load</code> dela (o mesmo ponto final que a CrazyGames usa para jogos HTML5). A CrazyGames começa a contar na página dela, um pouco antes.</dd>
-        <dt>Load / Gameplay crash rate</dt><dd>Plays em que o jogador recarregou a página durante o carregamento ÷ aberturas / durante o jogo ÷ plays (a CrazyGames conta recarga como crash).</dd>
-        <dt>Não medido aqui</dt><dd>Impressões, cliques, CTR e avaliação (likes) acontecem no site da CrazyGames, fora do jogo.</dd>
-      </dl>
-    </details>
-  </div>
-</main>
+<header class="topo"><div class="largo"><div class="marca">Rio Dead Delivery<small>Teste fechado</small></div><a href="/jogos.html">Outros jogos</a></div></header>
+<nav class="abas" id="abas" hidden><div class="largo" role="tablist">
+  <button role="tab" id="ageral">Visão geral</button><button role="tab" id="agente">Testadores</button>
+  <div class="fim"><button class="bt so" id="batualiza">Atualizar</button><button class="bt prim" id="bnovo">Criar código</button></div>
+</div></nav>
+<main><div class="largo">
+  <p id="erro" class="aviso" role="alert" hidden></p>
+  <form id="entrar" class="cartao" hidden><h1>Entrar no painel</h1><label class="campo">Senha do painel <input id="senha" type="password" autocomplete="current-password" required></label><button class="bt prim">Entrar</button></form>
+  <div id="tela" aria-live="polite"></div>
+</div></main>
+<dialog id="dnovo" aria-labelledby="tnovo">
+  <form id="novo"><h2 id="tnovo">Criar código</h2>
+    <label class="campo">Nome do testador <input id="nome" maxlength="60" required></label>
+    <label class="campo">Validade <select id="dias"><option value="7">7 dias</option><option value="15">15 dias</option><option value="30" selected>30 dias</option><option value="0">Sem prazo</option></select></label>
+    <p>O código libera um navegador só.</p>
+    <div class="acoes"><button type="button" class="bt" data-fecha>Voltar</button><button class="bt prim">Criar</button></div></form>
+  <div id="pronto" hidden><h2 id="tpronto"></h2><code id="cnovo"></code><div class="acoes"><button type="button" class="bt" data-fecha>Fechar</button><button type="button" class="bt prim" id="copianovo">Copiar código</button></div></div>
+</dialog>
 <script>
-const NOMES = { STRAGGLER: 'Retardatário sobre o Canal', RESCUE: 'Resgate da Ala', SCRAMBLE: 'Scramble!', RADAR_DEFENSE: 'Defesa do Radar', AIRFIELD_DEFENSE: 'Defesa do Aeródromo', CONVOY: 'Defesa do Comboio', SEA_RESCUE: 'Resgate no Canal', INTERCEPT: 'Interceptar a Formação', ACE_HUNT: 'Caça ao Ás', PATROL: 'Patrulha de Caça' };
-const ORDEM = ['STRAGGLER', 'RESCUE', 'SCRAMBLE', 'RADAR_DEFENSE', 'AIRFIELD_DEFENSE', 'CONVOY', 'SEA_RESCUE', 'INTERCEPT', 'ACE_HUNT', 'PATROL'];
-const DIFS = { STANDARD: 'Padrão', VETERAN: 'Veterano', ACE: 'Ás', '-': '—' };
-const MODOS = { prologo: 'Prólogo', missao: 'Missões', patrulha: 'Patrulha' };
-// 1ª passagem pelo Basic Launch (24–30/10/2026), para comparar
-const BL1 = { tempo: '3m38s', d1: '1,83%', conv: '72,35%' };
-
-// Basic Launch atual (começou 06/12/2026). Números do Developer Portal, Desktop, 07–10/12 (dias completos).
-const BL = {
-  ref: { de: '2026-12-07', ate: '2026-12-10', tempo: 306, conv: 0.6778, d1: 0.0279 },
-  // valor que dá +1 ponto (Basic Launch Results) e nota atual de cada métrica; CTR já está em 5
-  metas: { tempo: 372, conv: 0.7159, d1: 0.0318 },
-  notaAtual: 13, minimo: 14,
-  desdePadrao: '2026-12-10',
-};
-const $ = (id) => document.getElementById(id);
-const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const n0 = (v) => v == null ? '—' : Math.round(v).toLocaleString('pt-BR');
-const p2 = (v) => v == null ? '—' : (v * 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '%';
-const p0 = (v) => v == null ? '—' : Math.round(v * 100) + '%';
-const dur = (s) => { if (s == null) return '—'; s = Math.round(s); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), r = s % 60; return h ? `${h}h${String(m).padStart(2, '0')}m` : `${m}m${String(r).padStart(2, '0')}s`; };
-const seg = (ms) => ms == null ? '—' : (ms / 1000).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + 's';
-const hojeUTC = () => new Date().toISOString().slice(0, 10);
-const somaDias = (d, n) => new Date(Date.parse(d) + n * 864e5).toISOString().slice(0, 10);
-const dataCurta = (d) => d.slice(8, 10) + '/' + d.slice(5, 7);
-
-let senha = '';
-try { senha = sessionStorage.getItem('painelSenha') || ''; } catch {}
-
-function atalho(a) {
-  const h = hojeUTC();
-  if (a === 'hoje') return [h, h];
-  if (a === 'ontem') return [somaDias(h, -1), somaDias(h, -1)];
-  const n = Number(a);
-  return [somaDias(h, -(n - 1)), h];
-}
-
-function marcarAtalho() {
-  for (const b of document.querySelectorAll('#atalhos .chip')) {
-    const [de, ate] = atalho(b.dataset.a);
-    b.classList.toggle('on', de === $('de').value && ate === $('ate').value);
+// este endereço era o do painel dos outros jogos: o que foi salvo com ?jogo= continua chegando lá
+if (new URLSearchParams(location.search).has('jogo')) location.replace('/jogos.html' + location.search);
+const $ = (id) => document.getElementById(id), quando = (t) => new Date(t).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+let senha = ''; try { senha = sessionStorage.getItem('painelSenha') || ''; } catch {}
+const erro = (m) => { $('erro').hidden = !m; $('erro').textContent = m || ''; };
+// tudo o que vem de fora entra como texto, nunca como HTML
+const el = (t, cl, ...x) => { const n = document.createElement(t); if (cl) n.className = cl; n.append(...x.filter((q) => q !== null && q !== undefined && q !== '' && q !== false).map((q) => q instanceof Node ? q : String(q))); return n; };
+const tempo = (s) => s < 60 ? Math.round(s) + ' s' : s < 3600 ? Math.round(s / 60) + ' min' : Math.floor(s / 3600) + ' h ' + String(Math.round(s % 3600 / 60)).padStart(2, '0');
+const marca = (s) => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+const parte = (h) => h < 35 ? 'de manhã' : h < 75 ? 'à tarde' : 'à noite';
+const NA_TELA = { menu: 'no menu', how: 'em Como jogar', set: 'nos Ajustes', gar: 'na garagem', map: 'com o mapa aberto', box: 'com a bag aberta', est: 'no estoque', sono: 'indo dormir', pause: 'na pausa', fim: 'na tela do final', end: 'na folha do dia' };
+const onde = (p) => !p ? 'antes de começar a jogar' : [`dia ${p.d}, ${parte(p.h)}`, NA_TELA[p.tela] || (p.pe ? 'a pé' : 'na moto'), p.bairro && 'em ' + p.bairro, `vida ${p.vida}`, p.faz && `objetivo: ${p.faz}`].filter(Boolean).join(', ');
+const FAVOR = { 1: 'gerador', 2: 'antena', 3: 'amostras', 4: 'sangue' };
+const perdeu = (x) => x[2] === 'prazo' ? `perdeu o caminho no favor ${x[1]} (${FAVOR[x[1]]}): o dia acabou` : `perdeu o caminho antes do favor ${x[1]} (${FAVOR[x[1]]}): ${x.slice(3).join(', ') || 'alguém'} não está mais lá`;
+function frase(e) {
+  const x = e.x;
+  switch (e.k) {
+    case 'joga': return `Começou a jogar: ${x[0]}, dia ${x[1]}, com ${x[2]} ${x[2] === 1 ? 'entrega feita' : 'entregas feitas'}`;
+    case 'dia': return `Chegou ao dia ${x}`;
+    case 'entrega': return `Entregou para ${x[0]}${x[1] ? ' (' + x[1] + ')' : ''}`;
+    case 'perdeu': return `Perdeu ${x.join(', ')}`;
+    case 'morte': return `Morreu ${x[4] ? 'a pé' : 'na moto'}${x[1] ? ' em ' + x[1] : ''}: ${x[0]}`;
+    case 'final': return x === 'imunidade' ? 'Chegou ao final com a imunidade' : 'Chegou ao final da história';
+    case 'pesquisa': return ({ pediu: `Pesquisa da Iara: apareceu o favor ${x[1]} (${FAVOR[x[1]]})`, aceitou: `Pesquisa da Iara: aceitou o favor ${x[1]}`, fez: `Pesquisa da Iara: fez o favor ${x[1]} de 4`, perdeu: `Pesquisa da Iara: ${perdeu(x)}` })[x[0]] || 'Pesquisa da Iara';
+    case 'erro': return `Erro do jogo: ${x[0]}${x[1] ? ' | ' + x[1] : ''}`;
+    case 'relato': return `Contou um problema: “${x[0]}”`;
+    default: return e.k;
   }
 }
-
-let jogo = 'five-dawns';
-let consulta = 0;
-
-function selecionarJogo(selecionado) {
-  jogo = selecionado;
-  const five = jogo === 'five-dawns';
-  $('tituloPainel').textContent = five ? 'Five Dawns' : 'Red Leader: Battle of Britain';
-  $('blCartao').hidden = five;
-  $('fiveVisao').hidden = true;
-  $('fiveAtividade').hidden = true;
-  $('cartoes').classList.toggle('five-kpis', five);
-  $('marcoRotulo').hidden = five;
-  for (const b of document.querySelectorAll('[data-jogo]')) {
-    const ativo = b.dataset.jogo === jogo;
-    b.classList.toggle('on', ativo);
-    b.setAttribute('aria-pressed', String(ativo));
-  }
-  for (const id of ['avisos', 'cartoes', 'funil', 'fiveFunil', 'fiveAparelhos', 'fiveTempos', 'fiveTendencias', 'comeco', 'desempenho', 'niveis', 'origens', 'missoes', 'porDia', 'grafico', 'erros']) $(id).replaceChildren();
-  for (const el of document.querySelectorAll('.so-completo')) el.hidden = five;
+const disp = (s) => [s.ap.tipo, s.ap.modelo, s.ap.so, s.ap.nav].filter(Boolean).join(', ');
+const disps = (S) => [...new Set(S.map(disp))];
+const aparelho = (s) => `${disp(s)}, tela ${s.ap.tela}`;
+const imagem = (s) => `${s.q || 'sem jogar'}${s.fps.m ? `, ${s.fps.m} FPS em média${s.fps.p ? `, ${s.fps.p} no pior minuto` : ''}` : ''}, ${s.fps.t} ${s.fps.t === 1 ? 'travada' : 'travadas'}`;
+// o dia mais longe em qualquer momento, e não só onde ele parou: depois do final, a partida nova volta pro dia 1
+const diaLonge = (S) => Math.max(0, ...S.flatMap((s) => [s.pos?.d || 0, ...s.ev.map((e) => e.d || 0)]));
+// as sessões chegam da mais nova pra mais antiga: aqui vale a hora em que o final aconteceu
+const ultimoFinal = (S) => S.flatMap((s) => s.ev.filter((e) => e.k === 'final').map((e) => [s.ini + e.s * 1000, e.x === 'imunidade' ? 'imunidade' : 'comum'])).sort((a, b) => a[0] - b[0]).pop()?.[1] || '';
+function contas(S) {
+  const ev = S.flatMap((s) => s.ev.map((e) => ({ ...e, q: s.ini + e.s * 1000 }))).sort((a, b) => a.q - b.q), de = (k) => ev.filter((e) => e.k === k);
+  const comFps = S.filter((s) => s.fps.m && s.seg), peso = comFps.reduce((a, s) => a + s.seg, 0), causas = {};
+  for (const m of de('morte')) causas[m.x[0]] = (causas[m.x[0]] || 0) + 1;
+  return {
+    relatos: de('relato'), causas: Object.entries(causas).sort((a, b) => b[1] - a[1]),
+    nums: [['Jogou', tempo(S.reduce((a, s) => a + s.seg, 0))], ['Sessões', S.length], ['Dia mais longe', diaLonge(S) || '—'], ['Entregas', de('entrega').length], ['Mortes', de('morte').length], ['FPS médio', peso ? Math.round(comFps.reduce((a, s) => a + s.fps.m * s.seg, 0) / peso) : '—'], ['Erros', de('erro').length], ['Final', ultimoFinal(S) || 'ainda não']],
+  };
 }
-
-async function carregar() {
-  const pedido = ++consulta;
-  const q = new URLSearchParams({ de: $('de').value, ate: $('ate').value, origem: $('origem').value, disp: $('disp').value });
-  q.set('jogo', jogo);
-  if (jogo === 'red-leader' && $('marco').checked) q.set('marco', '1');
-  try { sessionStorage.setItem('painelFiltro', q.toString()); } catch {}
-  marcarAtalho();
-  $('mostrando').textContent = 'Carregando…';
-  $('fiveAtividade').hidden = true;
-  let r;
-  try {
-    const resp = await fetch('/api/resumo?' + q, { headers: { 'x-senha': encodeURIComponent(senha.trim()) } });
-    if (pedido !== consulta) return;
-    if (resp.status === 401) { sair('Senha incorreta.'); return; }
-    r = await resp.json();
-    if (!resp.ok) throw new Error(r.erro || resp.status);
-  } catch (e) {
-    if (pedido !== consulta) return;
-    $('mostrando').textContent = '';
-    $('avisos').innerHTML = `<p class="erro">Não foi possível ler os dados: ${esc(e.message)}</p>`;
-    return;
-  }
-  if (pedido === consulta) desenhar(r);
-}
-
-function desenharFive(r) {
-  const t = r.total;
-  const p = r.funilFiveDawns || {};
-  const medir = (valor, classe = '') => `<div class="medidor ${classe}" aria-hidden="true"><i style="width:${Math.max(0, Math.min(100, (valor || 0) * 100))}%"></i></div>`;
-  const passos = [
-    ['Abriram o jogo', t.jogadores],
-    ['Terminaram de carregar', t.jogando],
-    ['Entraram na partida', p.partida],
-    ['Chegaram a 1 minuto', t.funil[2]?.jogadores]
-  ];
-  $('fiveFunil').innerHTML = '<tr><th>Etapa</th><th>Jogadores</th><th>% dos que abriram</th></tr>' +
-    passos.map(([nome, n = 0]) => {
-      const taxa = t.jogadores ? n / t.jogadores : null;
-      return `<tr><td>${nome}</td><td>${n0(n)}</td><td>${p2(taxa)}${medir(taxa)}</td></tr>`;
-    }).join('');
-
-  // Desktop e Mobile (celular + tablet) como na CrazyGames; celular e tablet aparecem embaixo do Mobile como detalhe
-  const nomes = { pc:'Desktop', mob:'Mobile', cel:'↳ Celular', tab:'↳ Tablet' };
-  const visiveis = { todos:['pc', 'mob', 'cel', 'tab'], mob:['mob', 'cel', 'tab'] }[r.disp] || [r.disp];
-  const porGrupo = lista => visiveis.map(id => (lista || []).find(a => a.aparelho === id)).filter(Boolean);
-  const aparelhos = porGrupo(r.aparelhos);
-  const maiorTempo = Math.max(1, ...aparelhos.map(a => a.tempoMedio || 0));
-  $('fiveAparelhosLegenda').textContent = r.disp === 'todos' ? 'Mesmo período e origem. Mobile = celular + tablet, como na CrazyGames.' : r.disp === 'mob' ? 'Mobile = celular + tablet, como na CrazyGames.' : 'Selecione Todos no filtro de aparelho para comparar.';
-  const detalhe = a => a.aparelho === 'cel' || a.aparelho === 'tab' ? ' class="detalhe"' : '';
-  $('fiveAparelhos').innerHTML = '<tr><th>Aparelho</th><th>Conversão</th><th>Playtime</th></tr>' +
-    aparelhos.map(a => `<tr${detalhe(a)}><td>${nomes[a.aparelho]}</td><td>${p2(a.conversao)}<span class="amostra">${a.jogadores ? `${n0(a.convertidos)} de ${n0(a.jogadores)}` : 'Sem jogadores'}</span>${medir(a.conversao)}</td><td>${dur(a.tempoMedio)}<span class="amostra">${n0(a.plays)} plays</span>${medir(a.tempoMedio / maiorTempo, 'tempo')}</td></tr>`).join('');
-
-  const series = [
-    { titulo:'Conversão por dia', classe:'', campo:'conversao', max:1, fmt:p2 },
-    { titulo:'Playtime por dia', classe:'tempo', campo:'tempoMedio', max:Math.max(1, ...r.dias.map(d => d.tempoMedio || 0)), fmt:dur }
-  ];
-  $('fiveTendencias').innerHTML = series.map(({titulo, classe, campo, max, fmt}) => {
-    const colunas = r.dias.map(d => {
-      const v = d[campo], texto = fmt(v), amostra = campo === 'conversao' ? `${n0(d.jogadores)} jogadores` : `${n0(d.plays)} plays`;
-      const etiqueta = `${dataCurta(d.dia)} · ${texto} · ${amostra}`;
-      return `<div class="dia ${v == null ? 'sem-dado' : ''}" role="listitem" title="${esc(etiqueta)}" aria-label="${esc(etiqueta)}"><small>${texto}</small><i style="height:${Math.min(76, (v || 0) / max * 76)}px" aria-hidden="true"></i>${dataCurta(d.dia)}</div>`;
-    }).join('');
-    return `<section class="cartao"><h2>${titulo}</h2><div class="serie ${classe}" role="list">${colunas}</div></section>`;
-  }).join('');
-
-  const modos = [['historia', 'História'], ['sobrevivencia', 'Sobrevivência']];
-  const celula = d => d?.amostras ? `<td>${dur(d.mediana)}<span class="amostra">${n0(d.amostras)} plays</span></td>` : '<td>—<span class="amostra">Sem amostras</span></td>';
-  const acoes = [['abate', 'Matou o 1º zumbi'], ['pistola', 'Pegou a pistola do policial'], ['atirou', 'Deu o 1º tiro'], ['resgate', 'Embarcou um sobrevivente'],
-    ['dirigiu', 'Dirigiu o ônibus'], ['atropelou', 'Atropelou um zumbi'], ['escola', 'Entrou na escola'], ['dano', 'Sofreu o 1º dano'], ['morte', 'Morreu pela 1ª vez']];
-  $('fiveTempos').innerHTML = '<tr><th>Ação</th><th>Jogadores</th><th>% dos que entraram</th>' + modos.map(([, nome]) => `<th>Mediana · ${nome}</th>`).join('') + '</tr>' +
-    acoes.map(([id, nome]) => {
-      const n = p[id] || 0, taxa = p.partida ? n / p.partida : null;
-      return `<tr><td>${nome}</td><td>${n0(n)}</td><td>${p2(taxa)}${medir(taxa)}</td>${modos.map(([m]) => celula(r.primeirosTempos?.[m]?.[id])).join('')}</tr>`;
-    }).join('');
-
-  const pist = porGrupo(r.pistolaTiro);
-  $('fivePistola').innerHTML = '<tr><th>Aparelho</th><th>Pegaram</th><th>Atiraram</th><th>Até o 1º tiro</th></tr>' +
-    pist.map(a => `<tr${detalhe(a)}><td>${nomes[a.aparelho]}</td><td>${n0(a.pegaram)}</td><td>${p2(a.taxa)}<span class="amostra">${n0(a.atiraram)} plays</span>${medir(a.taxa)}</td><td>${a.mediana == null ? '—' : dur(a.mediana)}</td></tr>`).join('');
-
-  const gruposDir = [['dirigiu', 'Dirigiu'], ['semDirigir', 'Sem dirigir'], ['semAcao', 'Sem ação']];
-  $('fiveDirigiu').innerHTML = '<tr><th>Aparelho</th><th>Grupo</th><th>Plays</th><th>Mediana</th><th>Média</th><th>5+ min</th></tr>' +
-    porGrupo(r.dirigiuTempo).map(a => gruposDir.map(([k, nome], i) => { const g = a[k] || {}; return `<tr${detalhe(a)}><td>${i ? '' : nomes[a.aparelho]}</td><td>${nome}</td><td>${n0(g.plays || 0)}</td><td>${g.mediana == null ? '—' : dur(g.mediana)}</td><td>${g.media == null ? '—' : dur(g.media)}</td><td>${p2(g.cincoMin)}${medir(g.cincoMin)}</td></tr>`; }).join('')).join('');
-
-  const gruposFps = [['f20', 'Abaixo de 20 FPS'], ['f40', '20 a 39 FPS'], ['f60', '40 FPS ou mais']];
-  $('fiveFps').innerHTML = '<tr><th>Aparelho</th><th>FPS</th><th>Plays</th><th>Mediana</th><th>Média</th><th>5+ min</th></tr>' +
-    porGrupo(r.fpsTempo || []).map(a => gruposFps.map(([k, nome], i) => { const g = a[k] || {}; return `<tr${detalhe(a)}><td>${i ? '' : nomes[a.aparelho]}</td><td>${nome}</td><td>${n0(g.plays || 0)}</td><td>${g.mediana == null ? '—' : dur(g.mediana)}</td><td>${g.media == null ? '—' : dur(g.media)}</td><td>${p2(g.cincoMin)}${medir(g.cincoMin)}</td></tr>`; }).join('')).join('');
-
-  const nomesCausa = { zombie:'Zumbi', brute:'Zumbi grande', fire:'Fogo', blast:'Explosão', fall:'Queda', bus:'Ônibus', hunger:'Fome', outra:'Outra' };
-  const c = r.causas?.historia || {}, dano = c.dano || {}, morte = c.morte || {};
-  const totD = Object.values(dano).reduce((a, b) => a + b, 0), totM = Object.values(morte).reduce((a, b) => a + b, 0);
-  const linhasCausa = Object.keys(nomesCausa).filter(k => dano[k] || morte[k]).sort((a, b) => (morte[b] || 0) - (morte[a] || 0) || (dano[b] || 0) - (dano[a] || 0));
-  const parte = (n, tot) => `<td>${n0(n || 0)}<span class="amostra">${p2(tot ? (n || 0) / tot : null)}</span></td>`;
-  $('fiveCausas').innerHTML = '<tr><th>Causa</th><th>1º dano</th><th>1ª morte</th></tr>' +
-    (linhasCausa.length ? linhasCausa.map(k => `<tr><td>${nomesCausa[k]}</td>${parte(dano[k], totD)}${parte(morte[k], totM)}</tr>`).join('') : '<tr><td colspan="3">Sem amostras</td></tr>');
-}
-
-function desenhar(r) {
-  const five = jogo === 'five-dawns';
-  const nomeOrigem = { cg: 'CrazyGames', fora: 'fora da CrazyGames', todos: 'todas as origens (sem QA)', qa: 'QA Tool' }[r.origem];
-  const nomeDisp = { todos: 'todos os aparelhos', pc: 'desktop', mob: 'mobile (celular + tablet)', cel: 'celular', tab: 'tablet' }[r.disp];
-  const per = r.periodo.de === r.periodo.ate ? dataCurta(r.periodo.de) : `${dataCurta(r.periodo.de)} a ${dataCurta(r.periodo.ate)}`;
-  const hora = (t) => new Date(t).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
-  const txtMarco = !r.marco ? '' : r.marcoIni
-    ? ` · <b>só plays desde o marcador (${esc(hora(r.marcoIni))}, horário deste computador)</b>`
-    : ' · <b>marcador: nenhuma play gravada ainda</b>';
-  $('mostrando').innerHTML = `Mostrando <b>${per}</b> (UTC) · <b>${esc(nomeOrigem)}</b> · <b>${esc(nomeDisp)}</b>${txtMarco}`;
-
-  // modo econômico: o servidor só grava Playtime, conversão, funil de tempo, carga e crashes
-  for (const el of document.querySelectorAll('.so-completo')) el.hidden = five || !!r.economico;
-  $('marcoRotulo').hidden = five || (!!r.economico && !r.marco);
-  const av = [];
-  if (r.economico && !five) av.push('<p class="nota">Modo econômico (plano gratuito do Upstash): o painel mostra só Playtime, conversão, funil de tempo, carregamento e crashes. Missões, prólogo, FPS e erros não estão sendo gravados.</p>');
-  if (!r.configurado) av.push('<p class="erro">Banco não conectado: os números ficam só na memória do servidor e somem. Conecte o Firebase (veja o LEIA-ME).</p>');
-  if (r.periodo.ate === r.periodo.hoje) av.push('<p class="nota">O dia de hoje ainda está em andamento: os números dele vão mudar.</p>');
-  $('avisos').innerHTML = av.join('');
-
-  $('fiveVisao').hidden = !five || r.vazio;
-  if (five) {
-    const quando = r.ultimoEventoEm && new Date(r.ultimoEventoEm).toLocaleString('pt-BR', {
-      dateStyle:'short', timeStyle:'medium'
-    });
-    $('fiveUltimoEvento').textContent = quando ? 'Último evento recebido em ' + quando : 'Nenhum evento recente registrado para este recorte';
-    $('fiveRecorteAtividade').textContent = `${nomeOrigem} · ${nomeDisp} · todas as datas`;
-    $('fiveAtividade').hidden = false;
-  }
-  if (r.atualizadoEm) $('mostrando').append(' · Atualizado às ' + new Date(r.atualizadoEm).toLocaleTimeString('pt-BR', { hour:'2-digit', minute:'2-digit', second:'2-digit' }));
-  if (r.vazio) {
-    $('cartoes').innerHTML = '<div class="cartao">Nenhum dado para este filtro ainda.</div>';
-    for (const id of ['funil', 'fiveFunil', 'fiveAparelhos', 'fiveTempos', 'fiveTendencias', 'comeco', 'desempenho', 'niveis', 'origens', 'missoes', 'porDia']) $(id).innerHTML = '';
-    $('grafico').innerHTML = ''; $('erros').innerHTML = '';
-    return;
-  }
-  const t = r.total;
-  if (five) desenharFive(r);
-  const cartao = (rot, val, txt, ref) => `<div class="cartao"><span>${rot}</span><b>${val}</b><small>${txt}</small>${ref ? `<div class="ref">${ref}</div>` : ''}</div>`;
-  if (five) {
-    const minuto = t.funil[2]?.jogadores ?? 0;
-    $('cartoes').innerHTML = [
-      cartao('Conversão em 1 min', p2(t.conversao), `${n0(minuto)} de ${n0(t.jogadores)} jogadores`),
-      cartao('Playtime médio', dur(t.tempoMedio), `${n0(t.plays)} plays carregadas · mediana ${dur(t.tempoMediana)}`),
-    ].join('');
-    for (const el of $('cartoes').children) el.classList.add('principal');
-  } else $('cartoes').innerHTML = [
-    cartao('Total plays', n0(t.plays), `${n0(t.aberturas)} aberturas (${p2(t.aberturas ? t.plays / t.aberturas : null)} carregaram)`),
-    cartao('Total players', n0(t.jogadores), `${n0(t.novos)} novos`),
-    cartao('Avg playtime', dur(t.tempoMedio), `por play · mediana ${dur(t.tempoMediana)}`, five ? null : `1º Basic Launch: ${BL1.tempo} · bons jogos: 10+ min`),
-    cartao('Gameplay conversion', p2(t.conversao), 'jogadores com 1+ min ÷ jogadores', five ? null : `1º Basic Launch: ${BL1.conv} · topo: 80%+`),
-    cartao('Retention D1', p2(t.d1.taxa), `${n0(t.d1.voltaram)} de ${n0(t.d1.coorte)} novos`, five ? null : `1º Basic Launch: ${BL1.d1} · fortes: 10–15%`),
-    cartao('Retention D7', p2(t.d7.taxa), `${n0(t.d7.voltaram)} de ${n0(t.d7.coorte)} novos`),
-    cartao('Returning users %', p2(t.voltaramPct), `${n0(t.voltaram)} de ${n0(t.jogadores)} jogaram após o 1º dia`),
-    cartao('Avg loading time', seg(t.cargaMedia), five ? 'até a tela inicial do jogo' : 'até o evento load da página'),
-    ...(!five ? [cartao('Load crash rate', p2(t.crashCarga.taxa), `${n0(t.crashCarga.plays)} plays · ${p2(t.crashCarga.jogadoresPct)} dos jogadores`),
-    cartao('Gameplay crash rate', p2(t.crashJogo.taxa), `${n0(t.crashJogo.plays)} plays · ${p2(t.crashJogo.jogadoresPct)} dos jogadores`)] : []),
-  ].join('');
-
-  const topo = t.funil[0].jogadores || 1;
-  $('funil').innerHTML = '<tr><th>Passo</th><th class="barcel"></th><th>Jogadores</th><th>% do 1º passo</th><th>% do passo anterior</th><th>Plays</th></tr>' +
-    t.funil.map((f, i) => {
-      const ant = i ? t.funil[i - 1].jogadores : null;
-      return `<tr><td>${esc(f.passo)}</td><td class="barcel"><div><span class="bar" style="width:${Math.max(1, f.jogadores / topo * 100)}%"></span></div></td>` +
-        `<td>${n0(f.jogadores)}</td><td>${p2(f.jogadores / topo)}</td><td>${ant ? p2(f.jogadores / ant) : '—'}</td><td>${f.plays == null ? '—' : n0(f.plays)}</td></tr>`;
-    }).join('');
-
-  // começo do jogo e prólogo
-  const c = r.comeco, dsp = r.desempenho;
-  if (c) {
-    const P = c.passos;
-    const linhas = [
-      ['Carregamento terminou', c.carregaram],
-      ['Viram o título / menu', P.menu],
-      ['Tela de decolagem', P.decolagem],
-      ['Em voo (decolagem terminou)', P.emvoo],
-      ['Prólogo: começou', c.prologoComecou],
-      ['Prólogo: cinemática acabou', P.voo],
-      ['Prólogo: dica "virar"', P.virar],
-      ['Prólogo: dica "achar o alvo"', P.achar],
-      ['Prólogo: dica "acelerar"', P.acelerar],
-      ['Prólogo: dica "atirar"', P.atirar],
-      ['Prólogo: chegou a 1 km do bombardeiro', P.perto],
-      ['Prólogo: acertou o bombardeiro', P.acertou],
-      ['Prólogo: venceu', c.prologoVenceu],
-    ];
-    const topo2 = linhas[0][1] || 1;
-    $('comeco').innerHTML = '<tr><th>Passo</th><th class="barcel"></th><th>Jogadores</th><th>% do 1º passo</th><th>% do passo anterior</th></tr>' +
-      linhas.map(([nome, n], i) => {
-        const ant = i ? linhas[i - 1][1] : null;
-        return `<tr><td>${esc(nome)}</td><td class="barcel"><div><span class="bar" style="width:${Math.max(1, (n || 0) / topo2 * 100)}%"></span></div></td>` +
-          `<td>${n0(n)}</td><td>${p2((n || 0) / topo2)}</td><td>${ant ? p2((n || 0) / ant) : '—'}</td></tr>`;
-      }).join('');
-  }
-  if (dsp) {
-    const FX = { f20: 'Abaixo de 20 FPS', f40: '20 a 39 FPS', f60: '40 FPS ou mais' };
-    $('desempenho').innerHTML = '<tr><th>FPS em voo</th><th>Jogadores</th><th>Começaram o prólogo</th><th>Venceram o prólogo</th><th>% que venceu</th></tr>' +
-      dsp.faixas.map((x) => `<tr><td>${FX[x.faixa]}</td><td>${n0(x.jogadores)}</td><td>${n0(x.prologoComecou)}</td><td>${n0(x.prologoVenceu)}</td><td>${p2(x.prologoTaxa)}</td></tr>`).join('');
-    const NV = { ULTRA_LOW: 'Ultra leve', LOW: 'Baixo', MEDIUM: 'Médio', HIGH: 'Alto' };
-    $('niveis').textContent = 'Plays por qualidade gráfica: ' + Object.entries(dsp.niveis).map(([q, n]) => `${NV[q] || q} ${n0(n)}`).join(' · ') +
-      ` · Jogadores sem placa de vídeo (renderização por software): ${n0(dsp.semGpu)}`;
-    // por que cada nível foi escolhido, e o FPS que deu (plays)
-    const OR = { carga: 'Teste do carregamento', voo: 'FPS caiu em voo', salvo: 'Escolha guardada (visita anterior)', soft: 'Sem placa de vídeo', manual: 'Escolhido pelo jogador' };
-    const TL = { a8: 'menos de 8 ms', a12: '8–12 ms', a16: '12–16 ms', a20: '16–20 ms', a30: '20–30 ms', m30: '30 ms ou mais' };
-    const o = dsp.origensNivel || {};
-    const lin = {};
-    for (const [f, n] of Object.entries(o)) {
-      const [a1, a2, fb] = f.split('|');
-      const nome = a1 === 'lm' ? `Teste do Baixo: ${TL[a2] || a2}` : `${NV[a1] || a1} · ${OR[a2] || a2}`;
-      (lin[nome] ||= { f20: 0, f40: 0, f60: 0, lm: a1 === 'lm', ord: a1 === 'lm' ? Object.keys(TL).indexOf(a2) : 0 })[fb] += Number(n);
+const pct = (a, b) => b ? Math.round(100 * a / b) + '%' : '—';
+// o que cada testador fez, somando as sessões dele. Sessão antiga, de antes destes números, não entra na conta
+function jogo(S) {
+  const V = [...S].sort((a, b) => a.ini - b.ini), r = { pri: 0, ch: 0, chOk: 0, so: 0, soOk: 0, pil: 0, pe: 0, motos: {} };
+  let antes = 0, conta = true;
+  for (const s of V) {
+    if (!s.n) conta = false; // não dá pra saber se a primeira entrega já tinha sido
+    else {
+      if (conta && !r.pri && s.n.pri) r.pri = antes + s.n.pri;
+      for (const k of ['ch', 'chOk', 'so', 'soOk', 'pil', 'pe']) r[k] += s.n[k];
+      for (const [m, v] of Object.entries(s.n.motos)) r.motos[m] = (r.motos[m] || 0) + v;
     }
-    const ls = Object.entries(lin).sort((a, b) => a[1].lm - b[1].lm || a[1].ord - b[1].ord || a[0].localeCompare(b[0]));
-    $('origens').innerHTML = ls.length
-      ? '<tr><th>Nível · por quê (plays)</th><th>Abaixo de 20 FPS</th><th>20 a 39</th><th>40 ou mais</th></tr>' +
-        ls.map(([nome, x]) => `<tr><td>${esc(nome)}</td><td>${n0(x.f20)}</td><td>${n0(x.f40)}</td><td>${n0(x.f60)}</td></tr>`).join('')
-      : '';
+    antes += s.seg;
   }
-
-  const ms = [...r.missoes].sort((a, b) =>
-    Object.keys(MODOS).indexOf(a.modo) - Object.keys(MODOS).indexOf(b.modo) ||
-    ORDEM.indexOf(a.tipo) - ORDEM.indexOf(b.tipo) ||
-    Object.keys(DIFS).indexOf(a.dificuldade) - Object.keys(DIFS).indexOf(b.dificuldade));
-  const pv = (v) => v == null ? '—' : `<span class="pill ${v < 0.4 ? 'r' : v >= 0.7 ? 'v' : ''}">${p0(v)}</span>`;
-  $('missoes').innerHTML = ms.length ? '<tr><th>Missão</th><th>Dificuldade</th><th>Jogadores começaram</th><th>Jogadores venceram</th><th>Tentativas</th><th>Vitórias</th><th>Falhas</th><th>Mortes no fim</th><th>Abandonos</th><th>% vitória</th><th>Tempo médio</th><th>Tempo até vencer</th></tr>' +
-    ms.map((m) => `<tr><td>${esc(MODOS[m.modo] || m.modo)} · ${esc(NOMES[m.tipo] || m.tipo)}</td><td>${esc(DIFS[m.dificuldade] || m.dificuldade)}</td>` +
-      `<td>${n0(m.jogadores?.comecaram)}</td><td>${n0(m.jogadores?.venceram)}</td><td>${n0(m.comecou)}</td><td>${n0(m.ok)}</td><td>${n0(m.falha)}</td><td>${n0(m.morte)}</td><td>${n0(m.abandono)}</td>` +
-      `<td>${pv(m.vitoria)}</td><td>${dur(m.tempoMedio)}</td><td>${dur(m.tempoMedioOk)}</td></tr>`).join('')
-    : '<tr><td>Nenhuma missão no período.</td></tr>';
-  if (ms.length) $('missoes').insertAdjacentHTML('beforeend', '<tr><td colspan="12" class="dica" style="text-align:left;white-space:normal">% vitória considera todas as tentativas iniciadas (incluindo saídas abruptas sem evento de fim).</td></tr>');
-
-  const max = Math.max(1, ...r.dias.map((d) => d.plays));
-  $('grafico').innerHTML = r.dias.map((d) => `<div class="dia" title="${dataCurta(d.dia)}: ${d.plays} plays, ${d.jogadores} jogadores"><b>${d.plays || ''}</b><i style="height:${d.plays / max * 120}px"></i>${dataCurta(d.dia)}</div>`).join('');
-
-  $('porDia').innerHTML = '<tr><th>Dia</th><th>Plays</th><th>Jogadores</th><th>Novos</th><th>Voltaram</th><th>Tempo médio</th><th>Conversão</th><th>D1</th><th>D7</th><th>Carregamento</th>' + (five ? '' : '<th>Crash carga</th><th>Crash jogo</th>') + '</tr>' +
-    [...r.dias].reverse().map((d) => `<tr><td>${dataCurta(d.dia)}</td><td>${n0(d.plays)}</td><td>${n0(d.jogadores)}</td><td>${n0(d.novos)}</td><td>${n0(d.voltaram)}</td>` +
-      `<td>${dur(d.tempoMedio)}</td><td>${p2(d.conversao)}</td><td>${d.d1 ? p2(d.d1.taxa) : '—'}</td><td>${d.d7 ? p2(d.d7.taxa) : '—'}</td>` +
-      `<td>${seg(d.cargaMedia)}</td>${five ? '' : `<td>${n0(d.crashCarga)}</td><td>${n0(d.crashJogo)}</td>`}</tr>`).join('') +
-    `<tr class="total"><td>Período</td><td>${n0(t.plays)}</td><td>${n0(t.jogadores)}</td><td>${n0(t.novos)}</td><td>${n0(t.voltaram)} (${p2(t.voltaramPct)})</td><td>${dur(t.tempoMedio)}</td><td>${p2(t.conversao)}</td><td>${p2(t.d1.taxa)}</td><td>${p2(t.d7.taxa)}</td><td>${seg(t.cargaMedia)}</td>${five ? '' : `<td>${n0(t.crashCarga.plays)}</td><td>${n0(t.crashJogo.plays)}</td>`}</tr>`;
-
-  const cont = Object.entries(r.errosCont || {}).sort((a, b) => b[1] - a[1]).slice(0, 15);
-  $('erros').innerHTML = (cont.length ? '<table><tr><th>Mensagem</th><th>Vezes</th></tr>' + cont.map(([m, n]) => `<tr><td style="white-space:normal">${esc(m)}</td><td>${n0(n)}</td></tr>`).join('') + '</table>' : '<p class="dica">Nenhum erro no período.</p>') +
-    (r.erros.length ? '<ul class="erros">' + r.erros.map((e) => `<li><small>${new Date(e.t).toLocaleString('pt-BR')}</small>${esc(e.m)}</li>`).join('') + '</ul>' : '');
-}
-
-async function buscarResumo(params) {
-  const resp = await fetch('/api/resumo?' + new URLSearchParams(params), { headers: { 'x-senha': encodeURIComponent(senha.trim()) } });
-  const r = await resp.json();
-  if (!resp.ok) throw new Error(r.erro || resp.status);
+  const P = V.flatMap((s) => s.ev.filter((e) => e.k === 'pesquisa').map((e) => e.x)), alto = (k) => Math.max(0, ...P.filter((x) => x[0] === k).map((x) => x[1]));
+  r.pesq = { pediu: alto('pediu'), aceitou: alto('aceitou'), fez: alto('fez'), perdeu: P.filter((x) => x[0] === 'perdeu').pop() || null };
   return r;
 }
+const motos = (m) => Object.entries(m).sort((a, b) => b[1] - a[1]), somaDe = (m) => Object.values(m).reduce((a, b) => a + b, 0);
+const golpe = (n, ok) => n ? `${n}, ${pct(ok, n)} acertaram` : 'nenhum';
+// todos juntos e cada um: daqui pra baixo, só tela
+// ---------- peças da tela ----------
+const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
+const pes = (k) => plural(k, 'testador', 'testadores');
+const cartao = (cl, titulo, sub, ...x) => el('section', 'cartao ' + cl, el('h2', '', titulo), sub && el('p', 'sub', sub), ...x);
+const par = (a, b) => el('div', 'par', el('span', '', a), el('b', '', b));
+const vazio = (t) => el('p', 'vazio', t);
+// L: [nome, parte de 0 a 1, valor, complemento]
+const barras = (L, nada) => el('div', '', ...(L.length ? L.map(([a, p, v, c]) => {
+  const i = el('i'); i.style.width = 100 * Math.min(1, p) + '%'; if (!p) i.dataset.zero = 1;
+  return el('div', 'bar', el('div', 'r', el('span', '', a), el('b', '', v, c && el('i', '', c))), el('div', 't', i));
+}) : [vazio(nada)]));
+const kpis = (L) => el('dl', 'kpis', ...L.map(([a, v, c]) => el('div', '', el('dt', '', a), el('dd', '', v), el('small', '', c))));
+const bt = (texto, faz, cl) => { const b = el('button', 'bt ' + (cl || ''), texto); b.type = 'button'; b.onclick = () => faz(b); return b; };
+const copia = (b, t) => navigator.clipboard.writeText(t).then(() => 'Copiado', () => 'O navegador não deixou copiar').then((r) => { const a = b.textContent; b.textContent = r; setTimeout(() => (b.textContent = a), 1800); });
+const meio = (L) => { L = [...L].sort((a, b) => a - b); const i = L.length >> 1; return L.length % 2 ? L[i] : (L[i - 1] + L[i]) / 2; };
+const segs = (S) => S.reduce((a, s) => a + s.seg, 0);
+const relato = (e, nome) => el('blockquote', '', e.x[0], el('small', '', `${nome ? nome + ', ' : ''}${quando(e.q)}, ${onde(e.x[1])}`));
+const maiusc = (t) => t && t[0].toUpperCase() + t.slice(1);
 
-async function carregarBL() {
-  if (jogo !== 'red-leader') return;
-  const desde = $('blDesde').value || BL.desdePadrao;
-  try { localStorage.setItem('painelBLDesde', desde); } catch {}
-  $('blTabela').innerHTML = '<tr><td>Carregando…</td></tr>';
-  $('blNota').textContent = '';
-  let ref, nova;
+// ---------- visão geral: todos juntos ----------
+// nas porcentagens cada testador conta uma vez: quem jogou mais não pesa mais
+function geral() {
+  const T = codigos.filter((c) => c.usado).map((c) => ({ nome: c.nome, S: fichas.get(c.codigo) || [] })), jogou = T.filter((q) => q.S.some((s) => s.seg)), n = jogou.length;
+  const topo = el('div', 'titulo', el('div', '', el('h1', '', 'Visão geral'), el('p', '', n ? `${pes(n)} com partida, de ${plural(codigos.length, 'código criado', 'códigos criados')}` : 'Os números aparecem aqui quando alguém jogar.')));
+  if (!n) return [topo, el('section', 'cartao', vazio(codigos.length ? 'Ninguém jogou ainda.' : 'Crie o primeiro código pra começar o teste.'))];
+  const S = jogou.flatMap((q) => q.S), c = contas(S), ev = (k) => jogou.flatMap((q) => q.S.flatMap((s) => s.ev.filter((e) => e.k === k).map((e) => ({ ...e, nome: q.nome, q: s.ini + e.s * 1000 })))).sort((a, b) => b.q - a.q);
+  const vezes = (L) => { const m = new Map(); for (const [k, quem] of L) { if (!m.has(k)) m.set(k, { v: 0, de: new Set() }); m.get(k).v++; m.get(k).de.add(quem); } return [...m].sort((a, b) => b[1].de.size - a[1].de.size || b[1].v - a[1].v); };
+  const fim = (x) => jogou.filter((q) => q.S.some((s) => s.ev.some((e) => e.k === 'final' && (e.x === 'imunidade') === x))).length, acabou = jogou.filter((q) => ultimoFinal(q.S)).length;
+  const J = jogou.filter((q) => q.S.some((s) => s.n)).map((q) => jogo(q.S)), an = J.filter((j) => j.pil + j.pe), pri = J.filter((j) => j.pri).map((j) => j.pri), h = J.reduce((a, j) => a + j.pil + j.pe, 0), hora = (k) => h ? Math.round(J.reduce((a, j) => a + j[k], 0) * 3600 / h) : '—';
+  const volta = jogou.filter((q) => q.S.filter((s) => s.seg).length > 1).length, mortes = ev('morte'), erros = ev('erro');
+  const M = new Map(), comMoto = J.filter((j) => somaDe(j.motos));
+  for (const j of comMoto) for (const [k, v] of Object.entries(j.motos)) { const m = M.get(k) || { q: 0, p: 0 }; m.q++; m.p += v / somaDe(j.motos) / comMoto.length; M.set(k, m); }
+  const ranque = (L, nada) => barras(L.slice(0, 8).map(([k, m]) => [k, m.v / Math.max(...L.map((q) => q[1].v)), m.v + '×', pes(m.de.size)]), nada);
+  const tab = (cab, L) => el('div', 'rola', el('table', '', el('thead', '', el('tr', '', ...cab.map((x, i) => el('th', i ? 'num' : '', x)))), el('tbody', '', ...L.map((r) => el('tr', '', ...r.map((x, i) => el('td', i ? 'num' : '', x)))))));
+  const quantos = (i, k) => J.filter((j) => j.pesq[k] >= i || j.pesq.fez >= i).length, fechou = vezes(J.flatMap((j, i) => j.pesq.perdeu ? [[maiusc(perdeu(j.pesq.perdeu)), i]] : []));
+  const R = ev('relato');
+  return [topo, kpis([
+    ['Tempo por testador', tempo(meio(jogou.map((q) => segs(q.S)))), 'mediana, ' + tempo(segs(S)) + ' no total'],
+    ['Voltaram a jogar', `${volta} de ${n}`, 'mais de uma sessão'],
+    ['Terminaram a história', `${acabou} de ${n}`, `${fim(false)} no comum, ${fim(true)} na imunidade`],
+    ['Mortes por testador', (mortes.length / n).toLocaleString('pt-BR', { maximumFractionDigits: 1 }), mortes.length + ' no total'],
+    ['FPS médio', c.nums.find((x) => x[0] === 'FPS médio')[1], plural(erros.length, 'erro registrado', 'erros registrados')],
+  ]), el('div', 'grade',
+    cartao('c3', 'Até onde chegaram', 'Testadores que alcançaram cada dia da história', barras([2, 5, 10, 20, 30].map((d) => { const k = jogou.filter((q) => diaLonge(q.S) >= d).length; return ['Dia ' + d, k / n, pct(k, n), pes(k)]; }))),
+    cartao('c3', 'Pesquisa da Iara', 'Quantos testadores passaram por cada favor', J.length ? tab(['Favor', 'Apareceu', 'Aceito', 'Feito'], [1, 2, 3, 4].map((i) => [`${i}. ${maiusc(FAVOR[i])}`, quantos(i, 'pediu'), quantos(i, 'aceitou'), quantos(i, 'fez')])) : vazio('Sem dados ainda.'), fechou.length > 0 && el('div', '', ...fechou.map(([k, m]) => par(k, pes(m.de.size))))),
+    cartao('', 'Como jogam', '', el('div', '', par('Primeira entrega (mediana)', pri.length ? tempo(meio(pri)) + ' de jogo' : '—'), par('Tempo na moto', an.length ? Math.round(100 * an.reduce((a, j) => a + j.pil / (j.pil + j.pe), 0) / an.length) + '%' : '—'), par('Chutes por hora', hora('ch')), par('Socos por hora', hora('so')), par('Entregas por hora', segs(S) ? (ev('entrega').length * 3600 / segs(S)).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) : '—'))),
+    cartao('', 'Motos', 'Parte do tempo em cada uma', barras([...M].sort((a, b) => b[1].p - a[1].p).map(([k, m]) => [k, m.p, Math.round(100 * m.p) + '%', pes(m.q)]), 'Sem dados ainda.')),
+    cartao('', 'Do que morrem', '', ranque(vezes(mortes.map((e) => [e.x[0], e.nome])), 'Nenhuma morte ainda.')),
+    cartao('', 'Quem se perde', 'Personagens que os testadores perderam', ranque(vezes(ev('perdeu').flatMap((e) => e.x.map((x) => [x, e.nome]))), 'Ninguém se perdeu ainda.')),
+    cartao('c4', 'Aparelhos', '', tab(['Aparelho', 'Testadores', 'FPS médio'], vezes(jogou.flatMap((q) => disps(q.S).map((d) => [d, q.nome]))).map(([k, m]) => { const L = S.filter((s) => disp(s) === k && s.fps.m && s.seg), p = segs(L); return [maiusc(k), m.de.size, p ? Math.round(L.reduce((a, s) => a + s.fps.m * s.seg, 0) / p) : '—']; }))),
+    erros.length > 0 && cartao('c6', 'Erros do jogo', '', tab(['Erro', 'Vezes', 'Testadores'], vezes(erros.map((e) => [e.x[0], e.nome])).slice(0, 15).map(([k, m]) => [k, m.v, m.de.size]))),
+    cartao('c6', 'O que contaram', '', R.length ? el('div', 'relatos dois', ...R.map((e) => relato(e, e.nome))) : vazio('Nenhum problema contado ainda.')),
+  )];
+}
+
+// ---------- testadores ----------
+const estado = (c) => c.cancelado ? ['Cancelado', 'ruim'] : c.ate && Date.now() > c.ate ? ['Venceu', 'alerta'] : c.usado ? ['Em uso', 'bom'] : ['Ainda não usado', ''];
+const selo = (c) => el('span', 'selo ' + estado(c)[1], estado(c)[0]);
+function gente() {
+  const topo = el('div', 'titulo', el('div', '', el('h1', '', 'Testadores'), el('p', '', 'Cada código libera um navegador só.')));
+  if (!codigos.length) return [topo, el('section', 'cartao', vazio('Nenhum código criado ainda.'))];
+  const td = (cl, r, ...x) => { const d = el('td', cl, ...x); if (r) d.dataset.r = r; return d; };
+  return [topo, el('section', 'cartao gente rola', el('table', '', el('thead', '', el('tr', '', ...['Testador', 'Acesso', 'Dia mais longe', 'Tempo de jogo', 'Mortes', 'Final', 'Código'].map((x, i) => el('th', i > 1 && i < 5 ? 'num' : '', x)))),
+    el('tbody', '', ...codigos.map((c) => {
+      const S = fichas.get(c.codigo) || [], tem = S.some((s) => s.seg), nome = el('button', 'nome', c.nome);
+      nome.type = 'button';
+      const b = bt('Copiar', (q) => copia(q, c.codigo));
+      const tr = el('tr', '', td('', '', nome, el('small', '', c.aparelho ? maiusc(c.aparelho) : c.usado ? 'Entrou, ainda não jogou' : 'Ainda não entrou')), td('est', '', selo(c)));
+      if (tem) tr.append(td('num', 'Dia mais longe', diaLonge(S) || '—'), td('num', 'Tempo de jogo', tempo(segs(S))), td('num', 'Mortes', S.reduce((a, s) => a + s.ev.filter((e) => e.k === 'morte').length, 0)), td('fin', 'Final', maiusc(ultimoFinal(S)) || 'Ainda não'));
+      else { const v = td('', '', el('span', 'vazio', 'Sem partida')); v.colSpan = 4; tr.append(v); }
+      tr.append(td('cod', '', el('span', 'acesso', el('code', '', c.codigo), b)));
+      tr.onclick = (e) => { if (e.target !== b && !String(getSelection())) vai('ficha', c.codigo); };
+      return tr;
+    }))))];
+}
+
+// ---------- a ficha de um testador ----------
+function passosDaIara(q) {
+  const feito = q.fez, foi = q.perdeu;
+  return el('div', '', el('ol', 'passos', ...[1, 2, 3, 4].map((i) => {
+    const fechou = foi && foi[1] === i && feito < i, t = i <= feito ? ['Feito', 'feito'] : fechou ? ['O caminho se fechou', 'fechou'] : q.aceitou >= i ? ['Aceito', ''] : q.pediu >= i ? ['Apareceu', ''] : ['Não apareceu', ''];
+    return el('li', t[1], el('b', '', maiusc(FAVOR[i])), el('span', '', t[0]));
+  })), foi && el('p', 'sub', maiusc(perdeu(foi)) + '.'));
+}
+function acesso(c) {
+  const info = [c.usado && 'Entrou em ' + quando(c.usado), c.visto && `abriu ${plural(c.vezes, 'vez', 'vezes')}, a última em ${quando(c.visto)}`, c.ate ? (Date.now() > c.ate ? 'venceu em ' : 'vale até ') + quando(c.ate) : 'sem prazo'].filter(Boolean).join(', ');
+  return cartao('c6', 'Acesso', '', el('div', 'acesso', el('code', '', c.codigo), el('p', '', maiusc(info)), el('div', 'acoes',
+    bt('Copiar código', (b) => copia(b, c.codigo)),
+    c.usado && bt('Liberar pra outro navegador', () => confirm(`O navegador que ${c.nome} usa hoje perde o acesso, e o código volta a valer uma vez. Continuar?`) && pede({ acao: 'liberar', codigo: c.codigo })),
+    bt(c.cancelado ? 'Reativar' : 'Cancelar', () => pede({ acao: c.cancelado ? 'reativar' : 'cancelar', codigo: c.codigo })),
+    bt('Apagar', () => confirm(`Apagar o código de ${c.nome}? Ele para de funcionar na hora, e a ficha some junto.`) && pede({ acao: 'apagar', codigo: c.codigo }), 'perigo'))));
+}
+function ficha(c) {
+  const S = fichas.get(c.codigo) || [], volta = el('button', 'volta', '‹ Testadores');
+  volta.onclick = () => vai('gente');
+  const tem = S.length > 0, topo = el('div', 'titulo', el('div', '', el('h1', '', c.nome), el('p', '', tem ? disps(S).map(maiusc).join(' | ') : 'Ainda não chegou nada deste testador.')), el('div', 'fim', selo(c), tem && bt('Copiar a ficha em texto', (b) => copia(b, texto(c.nome, S)))));
+  if (!tem) return [volta, topo, el('div', 'grade', acesso(c))];
+  const q = contas(S), v = Object.fromEntries(q.nums), j = jogo(S), novo = S.some((s) => s.n), tudo = somaDe(j.motos), max = Math.max(1, ...q.causas.map((x) => x[1]));
+  const golpe = (n, ok) => n ? `${n}, ${pct(ok, n)} acertaram` : 'Nenhum';
+  return [volta, topo, kpis([
+    ['Tempo de jogo', v.Jogou, plural(S.length, 'sessão', 'sessões')], ['Dia mais longe', v['Dia mais longe'], ''], ['Final', maiusc(v.Final), 'o mais recente'],
+    ['Entregas', v.Entregas, j.pri ? 'a primeira com ' + tempo(j.pri) + ' de jogo' : ''], ['Mortes', v.Mortes, ''], ['FPS médio', v['FPS médio'], plural(v.Erros, 'erro', 'erros')],
+  ]), el('div', 'grade fichas',
+    novo && cartao('', 'Como joga', '', el('div', '', par('Na moto', j.pil + j.pe ? `${pct(j.pil, j.pil + j.pe)}, ${tempo(j.pil)}` : '—'), par('A pé', j.pil + j.pe ? `${pct(j.pe, j.pil + j.pe)}, ${tempo(j.pe)}` : '—'), par('Chutes', golpe(j.ch, j.chOk)), par('Socos', golpe(j.so, j.soOk)))),
+    novo && cartao('', 'Motos', '', barras(motos(j.motos).map(([k, x]) => [k, x / tudo, pct(x, tudo), tempo(x)]), 'Ainda não pilotou.')),
+    cartao('', 'Do que morreu', '', barras(q.causas.map(([k, x]) => [k, x / max, x + '×']), 'Ainda não morreu.')),
+    novo && cartao('c6', 'Pesquisa da Iara', '', passosDaIara(j.pesq)),
+    q.relatos.length > 0 && cartao('c6', 'O que contou', '', el('div', 'relatos dois', ...q.relatos.reverse().map((e) => relato(e)))),
+    cartao('c6', 'Sessões', 'Onde parou: ' + onde(S.find((s) => s.pos)?.pos), el('div', '', ...S.map((s, i) => {
+      const d = el('details', '', el('summary', '', el('b', '', quando(s.ini)), el('span', '', tempo(s.seg) + ' de jogo'), el('span', '', s.pos ? 'até o dia ' + diaLonge([s]) : 'não chegou a jogar')),
+        el('p', 'tecnica', maiusc([aparelho(s), imagem(s), s.ctl || 'sem controle', `carregou em ${s.carga} s`, s.ap.gpu].filter(Boolean).join(', '))),
+        el('ol', 'linha', ...s.ev.map((e) => el('li', e.k === 'erro' || e.k === 'morte' ? 'ruim' : '', el('time', '', marca(e.s)), el('span', '', frase(e), e.d && e.k !== 'joga' && e.k !== 'dia' && el('small', '', ` dia ${e.d}, ${parte(e.h)}`)))), el('li', '', el('time', '', marca((s.fim - s.ini) / 1000)), el('span', '', 'Última notícia: ' + onde(s.pos)))));
+      d.open = !i; return d;
+    }))),
+    acesso(c),
+  )];
+}
+function texto(nome, S) {
+  const c = contas(S), j = jogo(S), q = j.pesq, tudo = somaDe(j.motos);
+  return [`Testador: ${nome}`, 'Dispositivo: ' + disps(S).join(' | '), ...c.nums.map((x) => x.join(': ')), 'Onde parou: ' + onde(S.find((s) => s.pos)?.pos), ...(c.causas.length ? ['Mortes: ' + c.causas.map(([k, n]) => `${n}x ${k}`).join('; ')] : []),
+    ...(S.some((s) => s.n) ? ['Primeira entrega: ' + (j.pri ? tempo(j.pri) + ' de jogo' : '—'), `Na moto: ${tempo(j.pil)}, a pé: ${tempo(j.pe)}`, `Chutes: ${j.ch} (${j.chOk} acertaram), socos: ${j.so} (${j.soOk} acertaram)`, 'Motos: ' + (motos(j.motos).map(([k, v]) => `${k} ${pct(v, tudo)}`).join(', ') || '—'), `Pesquisa da Iara: ${q.fez} de 4 favores feitos${q.perdeu ? '; ' + perdeu(q.perdeu) : ''}`] : []),
+    ...S.flatMap((s) => ['', `Sessão de ${quando(s.ini)}, jogou ${tempo(s.seg)}`, aparelho(s) + (s.ap.gpu ? ', ' + s.ap.gpu : ''), `${imagem(s)}, ${s.ctl}, carregou em ${s.carga} s`, ...s.ev.map((e) => `${marca(e.s)}  ${frase(e)}${e.d ? ` (dia ${e.d}, ${parte(e.h)})` : ''}`), 'Parou: ' + onde(s.pos)])].join('\n');
+}
+
+// ---------- dados e navegação ----------
+let codigos = [], est = { aba: 'geral' };
+const fichas = new Map(); // código: as sessões dele
+async function fala(caminho, d) {
+  const r = await fetch('/api/acessos' + caminho, { method: d ? 'POST' : 'GET', headers: { 'x-senha': encodeURIComponent(senha.trim()), 'content-type': 'application/json' }, body: d && JSON.stringify(d) }), j = await r.json();
+  if (r.status === 401) { senha = ''; try { sessionStorage.removeItem('painelSenha'); } catch {} }
+  if (!r.ok) throw new Error(j.erro);
+  return j;
+}
+function desenha() {
+  const c = est.aba === 'ficha' && codigos.find((q) => q.codigo === est.cod);
+  if (est.aba === 'ficha' && !c) est = { aba: 'gente' };
+  $('ageral').ariaSelected = est.aba === 'geral'; $('agente').ariaSelected = est.aba !== 'geral';
+  $('tela').replaceChildren(...(c ? ficha(c) : est.aba === 'gente' ? gente() : geral()));
+}
+function vai(aba, cod) { est = { aba, cod }; history.pushState(est, ''); desenha(); scrollTo(0, 0); }
+addEventListener('popstate', (e) => { est = e.state || { aba: 'geral' }; if (senha) desenha(); });
+// d: criar ou mudar um código. Sem d, só busca de novo. As fichas vêm quatro por vez, pra não pesar no banco
+async function pede(d) {
+  erro(''); $('batualiza').disabled = true;
+  let j = null;
   try {
-    [ref, nova] = await Promise.all([
-      buscarResumo({ de: BL.ref.de, ate: BL.ref.ate, origem: 'cg', disp: 'pc' }),
-      buscarResumo({ de: desde, ate: hojeUTC(), origem: 'cg', disp: 'pc' }),
-    ]);
+    j = await fala('', d);
+    codigos = j.codigos;
+    $('entrar').hidden = true; $('abas').hidden = false;
+    if (!j.configurado) erro('Nenhum banco ligado: os códigos somem quando o servidor reinicia.');
+    else if (!j.chave) erro('Falta a variável ACESSO_CHAVE neste projeto. Sem ela o jogo não consegue conferir os códigos.');
+    if (!d) {
+      if (!$('tela').firstChild) $('tela').replaceChildren(vazio('Carregando as partidas...'));
+      const fila = codigos.filter((c) => c.usado || c.aparelho).map((c) => c.codigo);
+      await Promise.all([1, 2, 3, 4].map(async () => { for (let c; (c = fila.shift()); ) fichas.set(c, (await fala('?ficha=' + encodeURIComponent(c))).sessoes); }));
+    }
+    desenha();
   } catch (e) {
-    $('blTabela').innerHTML = `<tr><td class="erro">Não foi possível ler os dados: ${esc(e.message)}</td></tr>`;
-    return;
+    erro(e.message || 'Sem resposta do painel.');
+    if (!senha) { $('entrar').hidden = false; $('abas').hidden = true; $('tela').replaceChildren(); }
+    else if (codigos.length) desenha();
+    j = null;
   }
-  desenharBL(ref, nova, desde);
+  $('batualiza').disabled = false;
+  return j;
 }
-
-function desenharBL(ref, nova, desde) {
-  const tr = ref.total, tn = nova.total;
-  const linhas = [
-    { nome: 'Tempo médio', cg: BL.ref.tempo, meta: BL.metas.tempo, a: tr?.tempoMedio, b: tn?.tempoMedio, fmt: dur,
-      amostra: tn ? `${n0(tn.plays)} plays` : '' },
-    { nome: 'Conversão (1+ min)', cg: BL.ref.conv, meta: BL.metas.conv, a: tr?.conversao, b: tn?.conversao, fmt: p2,
-      amostra: tn ? `${n0(tn.jogadores)} jogadores` : '' },
-    { nome: 'D1', cg: BL.ref.d1, meta: BL.metas.d1, a: tr?.d1.taxa, b: tn?.d1.coorte ? tn.d1.taxa : null, fmt: p2,
-      amostra: tn?.d1.coorte ? `${n0(tn.d1.voltaram)} de ${n0(tn.d1.coorte)} novos` : 'ainda sem dia de volta completo' },
-  ];
-  let ganhos = 0, medidas = 0;
-  const corpo = linhas.map((l) => {
-    const fator = l.a > 0 ? l.cg / l.a : null;
-    const est = fator != null && l.b != null ? l.b * fator : null;
-    const varia = l.a > 0 && l.b != null ? l.b / l.a - 1 : null;
-    let ok = '—';
-    if (est != null) { medidas++; if (est >= l.meta) { ganhos++; ok = '<span class="pill v">passa</span>'; } else ok = '<span class="pill r">abaixo</span>'; }
-    const sinal = varia == null ? '—' : (varia >= 0 ? '+' : '') + (varia * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + '%';
-    return `<tr><td>${l.nome}</td><td>${l.fmt(l.cg)}</td><td>${l.fmt(l.a)}</td><td>${l.fmt(l.b)}<br><small class="dica">${esc(l.amostra)}</small></td>` +
-      `<td>${sinal}</td><td><b>${l.fmt(est)}</b></td><td>${l.fmt(l.meta)}</td><td>${ok}</td></tr>`;
-  }).join('');
-  const per = `${dataCurta(desde)} a ${dataCurta(hojeUTC())}`;
-  $('blTabela').innerHTML = `<tr><th>Métrica</th><th>CrazyGames ${dataCurta(BL.ref.de)}–${dataCurta(BL.ref.ate)}</th><th>Painel ${dataCurta(BL.ref.de)}–${dataCurta(BL.ref.ate)}</th>` +
-    `<th>Painel ${per}</th><th>Variação</th><th>Estimativa CrazyGames</th><th>Meta (+1 ponto)</th><th></th></tr>` + corpo;
-  const nota = BL.notaAtual + ganhos;
-  $('blNota').innerHTML = `Nota estimada se os próximos dias repetirem estes: <b>${nota}/20</b> (hoje ${BL.notaAtual}/20, mínimo ${BL.minimo}). ` +
-    (medidas < linhas.length ? 'Alguma métrica ainda não tem dado suficiente. ' : '') +
-    'O dia de hoje ainda está em andamento. Com poucos jogadores a estimativa oscila bastante; olhe a amostra de cada linha.';
-}
-
-function sair(msg) {
-  senha = '';
-  try { sessionStorage.removeItem('painelSenha'); } catch {}
-  $('conteudo').hidden = true; $('entrar').hidden = false;
-  $('entrarErro').hidden = !msg; $('entrarErro').textContent = msg || '';
-}
-
-function iniciar() {
-  let q = null;
-  try { q = new URLSearchParams(sessionStorage.getItem('painelFiltro') || ''); } catch {}
-  const [de, ate] = atalho('7');
-  $('de').value = q?.get('de') || de; $('ate').value = q?.get('ate') || ate;
-  if (q?.get('origem')) $('origem').value = q.get('origem');
-  if (q?.get('disp')) $('disp').value = q.get('disp');
-  $('marco').checked = q?.get('marco') === '1';
-  let desde = '';
-  try { desde = localStorage.getItem('painelBLDesde') || ''; } catch {}
-  $('blDesde').value = desde || BL.desdePadrao;
-  $('entrar').hidden = true; $('conteudo').hidden = false;
-  // o filtro salvo não reabre o Red Leader: só o endereço com ?jogo=red-leader
-  const pedidoRed = new URLSearchParams(location.search).get('jogo') === 'red-leader';
-  $('abasJogos').hidden = !pedidoRed;
-  selecionarJogo(pedidoRed ? 'red-leader' : 'five-dawns');
-  carregar();
-  carregarBL();
-}
-
-$('entrar').addEventListener('submit', (e) => {
+$('ageral').onclick = () => vai('geral'); $('agente').onclick = () => vai('gente'); $('batualiza').onclick = () => pede();
+$('entrar').onsubmit = (e) => { e.preventDefault(); senha = $('senha').value; try { sessionStorage.setItem('painelSenha', senha); } catch {} pede(); };
+$('bnovo').onclick = () => { $('novo').hidden = false; $('pronto').hidden = true; $('nome').value = ''; $('dnovo').showModal(); $('nome').focus(); };
+for (const b of document.querySelectorAll('[data-fecha]')) b.onclick = () => $('dnovo').close();
+$('novo').onsubmit = async (e) => {
   e.preventDefault();
-  senha = $('senha').value;
-  try { sessionStorage.setItem('painelSenha', senha); } catch {}
-  iniciar();
-});
-$('sair').addEventListener('click', () => sair());
-$('atualizar').addEventListener('click', () => { carregar(); carregarBL(); });
-$('blDesde').addEventListener('change', carregarBL);
-for (const id of ['de', 'ate', 'origem', 'disp', 'marco']) $(id).addEventListener('change', carregar);
-for (const b of document.querySelectorAll('#atalhos .chip')) b.addEventListener('click', () => { const [de, ate] = atalho(b.dataset.a); $('de').value = de; $('ate').value = ate; carregar(); });
-
-for (const b of document.querySelectorAll('[data-jogo]')) b.addEventListener('click', () => {
-  if (b.dataset.jogo === jogo) return;
-  selecionarJogo(b.dataset.jogo);
-  carregar();
-  carregarBL();
-});
-setInterval(() => {
-  if (jogo === 'five-dawns' && !$('conteudo').hidden && !document.hidden) carregar();
-}, 60000);
-
-if (senha) iniciar(); else sair();
+  const nome = $('nome').value, j = await pede({ acao: 'criar', nome, dias: $('dias').value });
+  if (!j?.novo) return void $('dnovo').close();
+  $('tpronto').textContent = 'Código de ' + nome.trim(); $('cnovo').textContent = j.novo;
+  $('novo').hidden = true; $('pronto').hidden = false; $('copianovo').focus();
+};
+$('copianovo').onclick = (e) => copia(e.currentTarget, $('cnovo').textContent);
+history.replaceState(est, '');
+if (senha) pede(); else $('entrar').hidden = false;
 </script>
-</body>
-</html>
+</body></html>

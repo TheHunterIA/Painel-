@@ -77,7 +77,7 @@ test('código aceita minúscula, espaço e acento', () => assert.equal(limparCod
 // as contas da ficha moram na página: o teste tira de lá as funções que não mexem na tela
 test('contas da ficha: o dia mais longe e o último final', async () => {
   const { readFile } = await import('node:fs/promises');
-  const h = await readFile(new URL('../public/acessos.html', import.meta.url), 'utf8');
+  const h = await readFile(new URL('../public/index.html', import.meta.url), 'utf8');
   const js = h.slice(h.indexOf('const tempo = '), h.indexOf('// todos juntos'));
   const { contas, jogo } = new Function(js + ';return { contas, jogo };')();
   const base = { seg: 100, fps: { m: 60 }, ap: {}, pos: { d: 1 } };

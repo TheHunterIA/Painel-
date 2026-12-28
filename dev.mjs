@@ -11,7 +11,7 @@ import acessos from './api/acessos.js';
 process.env.PAINEL_SENHA ||= 'teste';
 process.env.ACESSO_CHAVE ||= 'chave-de-teste-so-no-computador';
 const rotas = { '/api/evento': evento, '/api/resumo': resumo, '/api/acesso': acesso, '/api/acessos': acessos, '/api/ficha': ficha }
-const paginas = { '/': 'index.html', '/index.html': 'index.html', '/acessos.html': 'acessos.html' };
+const paginas = { '/': 'index.html', '/index.html': 'index.html', '/acessos.html': 'acessos.html', '/jogos.html': 'jogos.html' };
 
 http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');

@@ -18,7 +18,8 @@ acontece no jogo.
 | `lib/resumo.js` | Calcula as métricas |
 | `lib/banco.js` | Escolhe o banco: Firebase, Upstash ou memória |
 | `lib/firebase.js` | Firebase Realtime Database pela API REST |
-| `public/index.html` | O painel (abre na raiz do site) |
+| `public/index.html` | O painel do teste do Rio Dead Delivery (abre na raiz do site) |
+| `public/jogos.html` | O painel dos outros jogos (`/jogos.html`) |
 | `teste/` | Testes dos cálculos com dados conhecidos |
 | `dev.mjs` | Servidor local para testar sem o Vercel |
 
@@ -189,7 +190,7 @@ No funil inicial, «Terminaram de carregar» corresponde à tela inicial pronta.
 
 ## Acessos do teste do Rio Dead Delivery
 
-A página `/acessos.html` (mesma senha do painel) cria os códigos de acesso ao teste do Rio.
+A página inicial (senha do painel) cria os códigos de acesso ao teste do Rio e mostra como cada testador jogou.
 Cada código libera um navegador só. Dá para cancelar, reativar, apagar ou liberar para outro
 navegador, e a página mostra quando cada pessoa entrou.
 

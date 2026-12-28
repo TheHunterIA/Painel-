@@ -1,4 +1,4 @@
-// Criar, cancelar e liberar os códigos do teste do Rio Dead Delivery (página /acessos.html).
+// Criar, cancelar e liberar os códigos do teste do Rio Dead Delivery (página inicial).
 // Protegido pela mesma senha do painel, no cabeçalho x-senha.
 import { bancoRio, configurado } from '../lib/banco.js';
 import { criar, listar, mudar } from '../lib/acessos.js';
