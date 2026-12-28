@@ -19,6 +19,8 @@
   .bom { color: var(--bom); } .ruim { color: var(--ruim); } .erro { background: var(--ruimfundo); color: var(--ruim); border-radius: 8px; padding: 10px 12px; }
   .ficha { border-top: 1px solid var(--linha); margin-top: 14px; padding-top: 14px; } .ficha h2 { font-size: 17px; margin: 18px 0 6px; } .ficha h2:first-child { margin-top: 0; }
   .nums { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; margin: 0; } .nums dt { color: var(--suave); font-size: 13px; } .nums dd { margin: 0; font-weight: 650; font-size: 19px; }
+  #todos { margin: 0 0 12px; } #todos .ficha { background: var(--cartao); border: 1px solid var(--linha); border-radius: 12px; padding: 16px; margin-top: 10px; }
+  .par { display: grid; grid-template-columns: minmax(110px, 2fr) 3fr; gap: 12px; padding: 5px 0; border-bottom: 1px solid var(--linha); font-size: 15px; } .par span { color: var(--suave); } .par b { font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
   blockquote { margin: 0 0 10px; padding: 10px 12px; background: var(--fundo); border-radius: 8px; white-space: pre-wrap; overflow-wrap: anywhere; } blockquote small { display: block; color: var(--suave); margin-top: 4px; }
   details { border-top: 1px solid var(--linha); padding: 8px 0; } summary { cursor: pointer; } .ficha ol { list-style: none; padding: 0; margin: 8px 0 0; font-size: 14px; } .ficha ol div { display: grid; grid-template-columns: 62px 1fr; gap: 8px; padding: 3px 0; overflow-wrap: anywhere; } .ficha time { color: var(--suave); font-variant-numeric: tabular-nums; }
 </style>
@@ -32,6 +34,7 @@
     <form id="novo"><label>De quem é o código <input id="nome" maxlength="60" placeholder="Nome do testador" required></label>
       <label>Vale por <select id="dias"><option value="7">7 dias</option><option value="15">15 dias</option><option value="30" selected>30 dias</option><option value="0">Sem prazo</option></select></label>
       <button class="prim">Criar código</button></form>
+    <div id="todos" hidden><button type="button" class="prim" id="btodos">Ver o painel de todos</button></div>
     <ul id="lista"></ul>
   </div>
 </main>
@@ -54,6 +57,8 @@ const marca = (s) => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padSt
 const parte = (h) => h < 35 ? 'de manhã' : h < 75 ? 'à tarde' : 'à noite';
 const NA_TELA = { menu: 'no menu', how: 'em Como jogar', set: 'nos Ajustes', gar: 'na garagem', map: 'com o mapa aberto', box: 'com a bag aberta', est: 'no estoque', sono: 'indo dormir', pause: 'na pausa', fim: 'na tela do final', end: 'na folha do dia' };
 const onde = (p) => !p ? 'antes de começar a jogar' : [`dia ${p.d}, ${parte(p.h)}`, NA_TELA[p.tela] || (p.pe ? 'a pé' : 'na moto'), p.bairro && 'em ' + p.bairro, `vida ${p.vida}`, p.faz && `objetivo: ${p.faz}`].filter(Boolean).join(', ');
+const FAVOR = { 1: 'gerador', 2: 'antena', 3: 'amostras', 4: 'sangue' };
+const perdeu = (x) => x[2] === 'prazo' ? `perdeu o caminho no favor ${x[1]} (${FAVOR[x[1]]}): o dia acabou` : `perdeu o caminho antes do favor ${x[1]} (${FAVOR[x[1]]}): ${x.slice(3).join(', ') || 'alguém'} não está mais lá`;
 function frase(e) {
   const x = e.x;
   switch (e.k) {
@@ -63,6 +68,7 @@ function frase(e) {
     case 'perdeu': return `Perdeu ${x.join(', ')}`;
     case 'morte': return `Morreu ${x[4] ? 'a pé' : 'na moto'}${x[1] ? ' em ' + x[1] : ''}: ${x[0]}`;
     case 'final': return x === 'imunidade' ? 'Chegou ao final com a imunidade' : 'Chegou ao final da história';
+    case 'pesquisa': return ({ pediu: `Pesquisa da Iara: apareceu o favor ${x[1]} (${FAVOR[x[1]]})`, aceitou: `Pesquisa da Iara: aceitou o favor ${x[1]}`, fez: `Pesquisa da Iara: fez o favor ${x[1]} de 4`, perdeu: `Pesquisa da Iara: ${perdeu(x)}` })[x[0]] || 'Pesquisa da Iara';
     case 'erro': return `Erro do jogo: ${x[0]}${x[1] ? ' | ' + x[1] : ''}`;
     case 'relato': return `Contou um problema: “${x[0]}”`;
     default: return e.k;
@@ -72,18 +78,92 @@ const disp = (s) => [s.ap.tipo, s.ap.modelo, s.ap.so, s.ap.nav].filter(Boolean).
 const disps = (S) => [...new Set(S.map(disp))];
 const aparelho = (s) => `${disp(s)}, tela ${s.ap.tela}`;
 const imagem = (s) => `${s.q || 'sem jogar'}${s.fps.m ? `, ${s.fps.m} FPS em média${s.fps.p ? `, ${s.fps.p} no pior minuto` : ''}` : ''}, ${s.fps.t} ${s.fps.t === 1 ? 'travada' : 'travadas'}`;
+// o dia mais longe em qualquer momento, e não só onde ele parou: depois do final, a partida nova volta pro dia 1
+const diaLonge = (S) => Math.max(0, ...S.flatMap((s) => [s.pos?.d || 0, ...s.ev.map((e) => e.d || 0)]));
+// as sessões chegam da mais nova pra mais antiga: aqui vale a hora em que o final aconteceu
+const ultimoFinal = (S) => S.flatMap((s) => s.ev.filter((e) => e.k === 'final').map((e) => [s.ini + e.s * 1000, e.x === 'imunidade' ? 'imunidade' : 'comum'])).sort((a, b) => a[0] - b[0]).pop()?.[1] || '';
 function contas(S) {
-  const ev = S.flatMap((s) => s.ev.map((e) => ({ ...e, q: s.ini + e.s * 1000 }))), de = (k) => ev.filter((e) => e.k === k);
+  const ev = S.flatMap((s) => s.ev.map((e) => ({ ...e, q: s.ini + e.s * 1000 }))).sort((a, b) => a.q - b.q), de = (k) => ev.filter((e) => e.k === k);
   const comFps = S.filter((s) => s.fps.m && s.seg), peso = comFps.reduce((a, s) => a + s.seg, 0), causas = {};
   for (const m of de('morte')) causas[m.x[0]] = (causas[m.x[0]] || 0) + 1;
   return {
     relatos: de('relato'), causas: Object.entries(causas).sort((a, b) => b[1] - a[1]),
-    nums: [['Jogou', tempo(S.reduce((a, s) => a + s.seg, 0))], ['Sessões', S.length], ['Dia mais longe', Math.max(0, ...S.map((s) => s.pos?.d || 0)) || '—'], ['Entregas', de('entrega').length], ['Mortes', de('morte').length], ['FPS médio', peso ? Math.round(comFps.reduce((a, s) => a + s.fps.m * s.seg, 0) / peso) : '—'], ['Erros', de('erro').length], ['Final', de('final').map((e) => e.x === 'imunidade' ? 'imunidade' : 'comum').pop() || 'ainda não']],
+    nums: [['Jogou', tempo(S.reduce((a, s) => a + s.seg, 0))], ['Sessões', S.length], ['Dia mais longe', diaLonge(S) || '—'], ['Entregas', de('entrega').length], ['Mortes', de('morte').length], ['FPS médio', peso ? Math.round(comFps.reduce((a, s) => a + s.fps.m * s.seg, 0) / peso) : '—'], ['Erros', de('erro').length], ['Final', ultimoFinal(S) || 'ainda não']],
   };
+}
+const pct = (a, b) => b ? Math.round(100 * a / b) + '%' : '—';
+// o que cada testador fez, somando as sessões dele. Sessão antiga, de antes destes números, não entra na conta
+function jogo(S) {
+  const V = [...S].sort((a, b) => a.ini - b.ini), r = { pri: 0, ch: 0, chOk: 0, so: 0, soOk: 0, pil: 0, pe: 0, motos: {} };
+  let antes = 0, conta = true;
+  for (const s of V) {
+    if (!s.n) conta = false; // não dá pra saber se a primeira entrega já tinha sido
+    else {
+      if (conta && !r.pri && s.n.pri) r.pri = antes + s.n.pri;
+      for (const k of ['ch', 'chOk', 'so', 'soOk', 'pil', 'pe']) r[k] += s.n[k];
+      for (const [m, v] of Object.entries(s.n.motos)) r.motos[m] = (r.motos[m] || 0) + v;
+    }
+    antes += s.seg;
+  }
+  const P = V.flatMap((s) => s.ev.filter((e) => e.k === 'pesquisa').map((e) => e.x)), alto = (k) => Math.max(0, ...P.filter((x) => x[0] === k).map((x) => x[1]));
+  r.pesq = { pediu: alto('pediu'), aceitou: alto('aceitou'), fez: alto('fez'), perdeu: P.filter((x) => x[0] === 'perdeu').pop() || null };
+  return r;
+}
+const motos = (m) => Object.entries(m).sort((a, b) => b[1] - a[1]), somaDe = (m) => Object.values(m).reduce((a, b) => a + b, 0);
+const golpe = (n, ok) => n ? `${n}, ${pct(ok, n)} acertaram` : 'nenhum';
+function linhas(j) {
+  const q = j.pesq, tudo = somaDe(j.motos);
+  return [
+    ['Primeira entrega', j.pri ? 'com ' + tempo(j.pri) + ' de jogo' : '—'], ['Na moto e a pé', j.pil + j.pe ? `${pct(j.pil, j.pil + j.pe)} na moto (${tempo(j.pil)}), ${pct(j.pe, j.pil + j.pe)} a pé (${tempo(j.pe)})` : '—'],
+    ['Chutes', golpe(j.ch, j.chOk)], ['Socos', golpe(j.so, j.soOk)], ['Motos', motos(j.motos).map(([k, v]) => `${k} ${pct(v, tudo)} (${tempo(v)})`).join(', ') || '—'],
+    ['Pesquisa da Iara', [q.fez ? `fez ${q.fez} de 4 favores` : q.aceitou ? 'aceitou o favor 1, sem terminar' : q.pediu ? 'o favor 1 apareceu, e não foi aceito' : 'nenhum favor apareceu ainda', q.fez && q.pediu > q.fez && (q.aceitou > q.fez ? `aceitou o favor ${q.pediu}` : `não aceitou o favor ${q.pediu}`), q.perdeu && perdeu(q.perdeu)].filter(Boolean).join('; ')],
+  ];
+}
+// todos juntos. Nas porcentagens cada testador conta uma vez: quem jogou mais não pesa mais
+// T: [{ nome, S }], só de quem já entrou com o código
+function desenhaTodos(T) {
+  const f = el('div', 'ficha'), jogou = T.filter((q) => q.S.some((s) => s.seg)), n = jogou.length;
+  if (!n) { f.textContent = 'Ninguém jogou ainda.'; return f; }
+  const tit = (x) => f.append(el('h2', '', x)), linha = (a, b) => { const d = el('div', 'par'); d.append(el('span', '', a), el('b', '', b)); f.append(d); };
+  const meio = (L) => { L = [...L].sort((a, b) => a - b); const i = L.length >> 1; return L.length % 2 ? L[i] : (L[i - 1] + L[i]) / 2; };
+  const S = jogou.flatMap((q) => q.S), c = contas(S), ev = (k) => jogou.flatMap((q) => q.S.flatMap((s) => s.ev.filter((e) => e.k === k).map((e) => ({ ...e, nome: q.nome, q: s.ini + e.s * 1000 })))).sort((a, b) => b.q - a.q);
+  const vezes = (L) => { const m = {}; for (const [k, quem] of L) { (m[k] ||= { v: 0, de: new Set() }).v++; m[k].de.add(quem); } return Object.entries(m).sort((a, b) => b[1].de.size - a[1].de.size || b[1].v - a[1].v); };
+  const pes = (k) => k + (k === 1 ? ' testador' : ' testadores');
+  const dl = el('dl', 'nums'), fez = (x) => jogou.filter((q) => q.S.some((s) => s.ev.some((e) => e.k === 'final' && (e.x === 'imunidade') === x))).length;
+  for (const [k, v] of [['Testadores', T.length], ['Jogaram', n], ['Tempo somado', tempo(S.reduce((a, s) => a + s.seg, 0))], ['Tempo por testador', tempo(meio(jogou.map((q) => q.S.reduce((a, s) => a + s.seg, 0))))], ['Voltaram a jogar', jogou.filter((q) => q.S.filter((s) => s.seg).length > 1).length], ['Entregas', ev('entrega').length], ['Mortes', ev('morte').length], ['Erros', ev('erro').length], ['Final comum', fez(false)], ['Imunidade', fez(true)], ['FPS médio', c.nums.find((x) => x[0] === 'FPS médio')[1]]]) { const d = el('div'); d.append(el('dt', '', k), el('dd', '', v)); dl.append(d); }
+  f.append(dl);
+  tit('Cada testador');
+  for (const q of [...jogou].sort((a, b) => diaLonge(b.S) - diaLonge(a.S))) linha(q.nome, `dia ${diaLonge(q.S)}, ${tempo(q.S.reduce((a, s) => a + s.seg, 0))} de jogo, final: ${ultimoFinal(q.S) || 'ainda não'}, jogou em ${quando(Math.max(...q.S.map((s) => s.ini)))}`);
+  tit('Até onde chegaram');
+  for (const d of [2, 5, 10, 20, 30]) { const k = jogou.filter((q) => diaLonge(q.S) >= d).length; linha('Dia ' + d, `${k} de ${n} (${pct(k, n)})`); }
+  const J = jogou.filter((q) => q.S.some((s) => s.n)).map((q) => jogo(q.S));
+  if (J.length) {
+    const pri = J.filter((j) => j.pri).map((j) => j.pri), an = J.filter((j) => j.pil + j.pe), h = J.reduce((a, j) => a + j.pil + j.pe, 0), hora = (k) => h ? Math.round(J.reduce((a, j) => a + j[k], 0) * 3600 / h) + ' por hora de jogo' : '—';
+    tit('Como jogam');
+    linha('Primeira entrega (mediana)', pri.length ? 'com ' + tempo(meio(pri)) + ' de jogo' : '—');
+    linha('Tempo na moto, em média', an.length ? Math.round(100 * an.reduce((a, j) => a + j.pil / (j.pil + j.pe), 0) / an.length) + '%' : '—');
+    linha('Chutes', hora('ch')); linha('Socos', hora('so'));
+    tit('Motos');
+    const M = {}, comMoto = J.filter((j) => somaDe(j.motos)); for (const j of comMoto) for (const [k, v] of Object.entries(j.motos)) { M[k] ||= { q: 0, p: 0 }; M[k].q++; M[k].p += v / somaDe(j.motos) / comMoto.length; }
+    for (const [k, m] of Object.entries(M).sort((a, b) => b[1].p - a[1].p)) linha(k, `${Math.round(100 * m.p)}% do tempo, ${m.q} ${m.q === 1 ? 'usou' : 'usaram'}`);
+    tit('Pesquisa da Iara');
+    for (const i of [1, 2, 3, 4]) { const q = (k) => J.filter((j) => j.pesq[k] >= i || j.pesq.fez >= i).length; linha(`Favor ${i}: ${FAVOR[i]}`, `apareceu pra ${q('pediu')}, aceito por ${q('aceitou')}, feito por ${q('fez')}`); }
+    const L = vezes(J.flatMap((j, i) => j.pesq.perdeu ? [[perdeu(j.pesq.perdeu), i]] : []));
+    if (L.length) { tit('Onde o caminho se fechou'); for (const [k, m] of L) linha(k[0].toUpperCase() + k.slice(1), pes(m.de.size)); }
+  }
+  const lista = (t, L) => { if (!L.length) return; tit(t); for (const [k, m] of L.slice(0, 12)) linha(k, `${m.v}×, ${pes(m.de.size)}`); };
+  lista('Do que morrem', vezes(ev('morte').map((e) => [e.x[0], e.nome])));
+  lista('Quem se perde', vezes(ev('perdeu').flatMap((e) => e.x.map((x) => [x, e.nome]))));
+  lista('Erros do jogo', vezes(ev('erro').map((e) => [e.x[0], e.nome])));
+  tit('Aparelhos');
+  for (const [k, m] of vezes(jogou.flatMap((q) => disps(q.S).map((d) => [d, q.nome])))) { const L = S.filter((s) => disp(s) === k && s.fps.m && s.seg), p = L.reduce((a, s) => a + s.seg, 0); linha(k, pes(m.de.size) + (p ? `, ${Math.round(L.reduce((a, s) => a + s.fps.m * s.seg, 0) / p)} FPS` : '')); }
+  const R = ev('relato');
+  if (R.length) { tit('O que contaram'); for (const e of R) { const b = el('blockquote', '', e.x[0]); b.append(el('small', '', `${e.nome}, ${quando(e.q)}, ${onde(e.x[1])}`)); f.append(b); } }
+  return f;
 }
 function texto(nome, S) {
   const c = contas(S);
-  return [`Testador: ${nome}`, 'Dispositivo: ' + disps(S).join(' | '), ...c.nums.map((x) => x.join(': ')), 'Onde parou: ' + onde(S.find((s) => s.pos)?.pos), ...(c.causas.length ? ['Mortes: ' + c.causas.map(([k, n]) => `${n}x ${k}`).join('; ')] : []),
+  return [`Testador: ${nome}`, 'Dispositivo: ' + disps(S).join(' | '), ...c.nums.map((x) => x.join(': ')), ...(S.some((s) => s.n) ? linhas(jogo(S)).map((x) => x.join(': ')) : []), 'Onde parou: ' + onde(S.find((s) => s.pos)?.pos), ...(c.causas.length ? ['Mortes: ' + c.causas.map(([k, n]) => `${n}x ${k}`).join('; ')] : []),
     ...S.flatMap((s) => ['', `Sessão de ${quando(s.ini)}, jogou ${tempo(s.seg)}`, aparelho(s) + (s.ap.gpu ? ', ' + s.ap.gpu : ''), `${imagem(s)}, ${s.ctl}, carregou em ${s.carga} s`, ...s.ev.map((e) => `${marca(e.s)}  ${frase(e)}${e.d ? ` (dia ${e.d}, ${parte(e.h)})` : ''}`), 'Parou: ' + onde(s.pos)])].join('\n');
 }
 function desenhaFicha(nome, S) {
@@ -91,7 +171,9 @@ function desenhaFicha(nome, S) {
   if (!S.length) { f.textContent = 'Ainda não chegou nada deste testador.'; return f; }
   const c = contas(S), dl = el('dl', 'nums');
   for (const [k, v] of c.nums) { const d = el('div'); d.append(el('dt', '', k), el('dd', '', v)); dl.append(d); }
-  f.append(dl, el('h2', '', 'Dispositivo'), ...disps(S).map((d) => el('div', '', d[0].toUpperCase() + d.slice(1))), el('h2', '', 'Onde parou'), el('div', '', onde(S.find((s) => s.pos)?.pos)));
+  f.append(dl);
+  if (S.some((s) => s.n)) { f.append(el('h2', '', 'Como joga')); for (const [k, v] of linhas(jogo(S))) { const d = el('div', 'par'); d.append(el('span', '', k), el('b', '', v)); f.append(d); } }
+  f.append(el('h2', '', 'Dispositivo'), ...disps(S).map((d) => el('div', '', d[0].toUpperCase() + d.slice(1))), el('h2', '', 'Onde parou'), el('div', '', onde(S.find((s) => s.pos)?.pos)));
   if (c.relatos.length) { f.append(el('h2', '', 'O que ele contou')); for (const r of c.relatos.reverse()) { const b = el('blockquote', '', r.x[0]); b.append(el('small', '', quando(r.q) + ', ' + onde(r.x[1]))); f.append(b); } }
   if (c.causas.length) { f.append(el('h2', '', 'Do que morreu')); for (const [k, n] of c.causas) f.append(el('div', '', `${n}× ${k}`)); }
   f.append(el('h2', '', 'Sessões'));
@@ -107,14 +189,29 @@ function desenhaFicha(nome, S) {
   f.append(botao('Copiar a ficha em texto', async (b) => { try { await navigator.clipboard.writeText(texto(nome, S)); b.textContent = 'Copiada'; } catch { b.textContent = 'O navegador não deixou copiar'; } }));
   return f;
 }
+let usados = [];
+const pegaFicha = async (codigo) => {
+  const r = await fetch('/api/acessos?ficha=' + encodeURIComponent(codigo), { headers: { 'x-senha': encodeURIComponent(senha.trim()) } }), j = await r.json();
+  if (!r.ok) throw new Error(j.erro);
+  return j.sessoes;
+};
+$('btodos').onclick = async () => {
+  const velho = $('todos').querySelector('.ficha'), b = $('btodos');
+  if (velho) { velho.remove(); b.textContent = 'Ver o painel de todos'; return; }
+  erro(''); b.disabled = true;
+  try {
+    const T = [];
+    for (const c of usados) T.push({ nome: c.nome, S: await pegaFicha(c.codigo) }); // um de cada vez, pra não pesar no banco
+    $('todos').append(desenhaTodos(T)); b.textContent = 'Fechar o painel de todos';
+  } catch (e) { erro(e.message || 'Sem resposta do painel.'); }
+  b.disabled = false;
+};
 async function abreFicha(li, c, b) {
   const velha = li.querySelector('.ficha');
   if (velha) { velha.remove(); b.textContent = 'Ver ficha'; return; }
   erro(''); b.disabled = true;
   try {
-    const r = await fetch('/api/acessos?ficha=' + encodeURIComponent(c.codigo), { headers: { 'x-senha': encodeURIComponent(senha.trim()) } }), j = await r.json();
-    if (!r.ok) throw new Error(j.erro);
-    li.append(desenhaFicha(c.nome, j.sessoes)); b.textContent = 'Fechar ficha';
+    li.append(desenhaFicha(c.nome, await pegaFicha(c.codigo))); b.textContent = 'Fechar ficha';
   } catch (e) { erro(e.message || 'Sem resposta do painel.'); }
   b.disabled = false;
 }
@@ -123,6 +220,7 @@ function mostra(j) {
   $('entrar').hidden = true; $('tudo').hidden = false;
   if (!j.configurado) erro('Nenhum banco ligado: os códigos somem quando o servidor reinicia.');
   else if (!j.chave) erro('Falta a variável ACESSO_CHAVE neste projeto. Sem ela o jogo não consegue conferir os códigos.');
+  usados = j.codigos.filter((c) => c.usado); $('todos').hidden = !usados.length;
   $('lista').replaceChildren(...j.codigos.map((c) => {
     const li = document.createElement('li'), venceu = c.ate && Date.now() > c.ate, e = (t, cl, x) => { const n = document.createElement(t); n.className = cl; n.textContent = x; return n; };
     const estado = c.cancelado ? ['Cancelado', 'ruim'] : venceu ? ['Venceu', 'ruim'] : c.usado ? ['Em uso', 'bom'] : ['Ainda não usado', 'suave'];
